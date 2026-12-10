@@ -2,29 +2,23 @@
 
 免費架構：GitHub Pages（靜態網站）+ Firebase Realtime Database（即時同步）。
 
-## 試玩
+## 玩法
 
-1. 開啟網站，輸入 PIN `888888`，輸入暱稱，點「加入遊戲」。
-2. 點「開始遊戲」，第一題就會出現，答對越快分數越高。
-3. 也可以在主持人模式建立 / 編輯測驗、新增題目、設定秒數。
+1. 主持人建立測驗，產生 6 位數 PIN，前往大廳。
+2. 玩家在其他裝置輸入 PIN + 暱稱加入同一房間。
+3. 主持人開始遊戲，倒數搶答，答對越快分數越高，連對有連擊加分。
+4. 每題公布答案與排行榜，最後顯示頒獎台。
 
-## 開啟 GitHub Pages
+內建 3 組範例題庫：一般常識、台灣地理、科學小博士，也可在建立頁面自訂題目。
 
-1. 到 repo 的 Settings → Pages。
-2. Build and deployment → Source 選 Deploy from a branch。
-3. Branch 選 `main`、資料夾選 `/ (root)`，Save。
-4. 等幾分鐘，網址會是 `https://yihongz625.github.io/kahoot-clone-v1/`
+## 網站
 
-## 接 Firebase（跨裝置即時連線）
+已開啟 GitHub Pages：https://yihongz625.github.io/kahoot-clone-v1/
 
-目前範例版是本機試玩流程，要讓不同手機 / 電腦即時同步：
+## Firebase
 
-1. 到 Firebase Console 建立免費專案（Spark 方案）。
-2. 建立 Realtime Database，規則先設為測試模式（正式使用再收緊）。
-3. 在專案設定裡建立 Web App，複製 `firebaseConfig`。
-4. 把 `firebaseConfig` 貼進 `index.html` 裡預留的 Firebase 設定位置，重新部署即可。
-
-建議資料結構：`rooms/{pin}/players`、`rooms/{pin}/state`、`rooms/{pin}/answers`。
+已接上 Firebase 專案 `kahoot-clone-v1`，Realtime Database 位置 asia-southeast1，測試模式。
+資料結構：`rooms/{PIN}/quiz`、`rooms/{PIN}/status`、`rooms/{PIN}/players`、`rooms/{PIN}/answers`。
 
 ## 檔案
 
