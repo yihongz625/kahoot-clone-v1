@@ -140,6 +140,9 @@ input,select,textarea{font-family:inherit}
 .user-chip{align-items:center;gap:8px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.9);border-radius:999px;padding:4px 6px 4px 4px;color:#fff;font-weight:800}
 .user-chip img{width:30px;height:30px;border-radius:50%}
 .user-chip button{border:none;background:#fff;color:var(--purple);border-radius:999px;padding:6px 12px;font-weight:800;min-height:36px}
+.q-img-preview{max-width:100%;max-height:180px;border-radius:12px;margin-top:8px;object-fit:contain;background:#f4f2fa}
+.team-dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto;display:inline-block}
+.team-win{background:#fff7d6;border:2px solid #ffa602;border-radius:16px;padding:14px;margin-bottom:14px;font-size:18px}
 .rec-actions{display:flex;gap:6px;flex-wrap:wrap}
 .rec-actions button{min-height:38px;padding:8px 12px;font-size:14px}
 @media(max-width:600px){#userName{display:none}}
@@ -186,6 +189,15 @@ input,select,textarea{font-family:inherit}
         <input id="joinPin" class="pin-input" maxlength="6" inputmode="numeric" placeholder="遊戲 PIN">
         <input id="joinName" class="name-input" placeholder="你的暱稱，例如：小明">
         <button class="btn btn-primary" onclick="joinAsPlayer()">加入遊戲 →</button>
+        <div id="teamPick" style="display:none;margin-top:14px;text-align:left">
+          <p id="teamPickTitle" style="font-weight:800;color:#111;margin:0 0 8px">這場是團隊模式，請選擇你的隊伍：</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button class="btn" style="background:#e21b3c;color:#fff;margin:0" onclick="pickTeam('red')">紅隊</button>
+            <button class="btn" style="background:#1368ce;color:#fff;margin:0" onclick="pickTeam('blue')">藍隊</button>
+            <button class="btn" style="background:#26890c;color:#fff;margin:0" onclick="pickTeam('green')">綠隊</button>
+            <button class="btn" style="background:#ffa602;color:#1a1000;margin:0" onclick="pickTeam('yellow')">黃隊</button>
+          </div>
+        </div>
         <div class="divider">或</div>
         <button class="btn host-btn" onclick="showView('create')"><span>我是主持人 — 建立新測驗</span><span>→</span></button>
         <p style="text-align:center;margin-top:12px;font-size:13px">免登入 • 手機、平板、電腦都能玩</p>
@@ -225,8 +237,20 @@ input,select,textarea{font-family:inherit}
         <div class="field"><label>測驗標題</label><input id="quizTitle" value="一般常識大挑戰"></div>
         <div class="field"><label>主持人暱稱</label><input id="hostName" value="老師"></div>
         <div class="field"><label>玩法說明</label><input value="答對越快，分數越高！連續答對有連擊加分。"></div>
+        <div class="field"><label>團隊模式</label><select id="teamModeSel"><option value="0">關閉（個人賽）</option><option value="1">開啟（玩家加入時選紅／藍／綠／黃隊）</option></select></div>
         <button class="btn btn-primary" onclick="goToLobbyFromEditor()">🎉 完成 — 產生 PIN 並前往大廳</button>
         <button class="btn btn-outline" style="width:100%;margin-top:10px" onclick="addQuestion()">＋ 新增一題</button>
+        <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px">
+          <h4 style="margin:0 0 8px">匯入題庫</h4>
+          <label class="btn btn-outline" style="display:block;text-align:center;cursor:pointer">📁 從檔案匯入（JSON / CSV）<input type="file" accept=".json,.csv,.txt" style="display:none" onchange="importQuizFile(this)"></label>
+          <textarea id="importText" rows="4" placeholder="或貼上題庫文字（JSON 或 CSV 格式）" style="width:100%;margin-top:10px;padding:10px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text)"></textarea>
+          <button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="importQuizPaste()">⬆ 貼上匯入</button>
+          <p style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 0">CSV 格式（每行一題）：題目,選項A,選項B,選項C,選項D,正確答案（1–4 或 A–D）,秒數,圖片網址（後兩欄可省略）</p>
+          <h4 style="margin:14px 0 8px">分享這組測驗</h4>
+          <button class="btn btn-outline" style="width:100%" onclick="shareCurrentQuiz()">🔗 產生分享連結並複製</button>
+          <input id="shareLinkOut" readonly style="display:none;width:100%;margin-top:8px;padding:10px;border:2px solid var(--border);border-radius:12px;font-size:12px" onclick="this.select()">
+          <p style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 0">題庫會編碼進連結裡，對方打開連結就能直接載入同一組測驗。</p>
+        </div>
       </aside>
       <div id="questionsEditor"></div>
     </div>
@@ -256,7 +280,7 @@ input,select,textarea{font-family:inherit}
     <div class="timer-wrap"><svg width="72" height="72"><circle cx="36" cy="36" r="30" stroke="rgba(255,255,255,.25)" stroke-width="7" fill="none"/><circle id="timerCircle" cx="36" cy="36" r="30" stroke="#ffa602" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="188" stroke-dashoffset="0"/></svg><div class="timer-num" id="timerNum">20</div></div>
     <div style="text-align:right"><div style="font-size:13px;opacity:.85">我的分數</div><div style="font-weight:900;font-size:20px" id="myScore">0</div></div>
   </div>
-  <div class="question-box"><h2 id="questionText">題目載入中…</h2></div>
+  <div class="question-box"><h2 id="questionText">題目載入中…</h2><img id="questionImage" alt="題目圖片" style="display:none;max-width:100%;max-height:320px;border-radius:14px;margin:16px auto 0;object-fit:contain" onerror="this.style.display='none'"></div>
   <div class="answered-bar"><span id="answeredText">0 / 0 已作答</span><span id="feedbackText">點一個答案搶答！</span></div>
   <div class="answers" id="answersGrid"></div>
   <div class="host-bar" id="hostBar">
@@ -272,7 +296,9 @@ input,select,textarea{font-family:inherit}
     <div style="text-align:center;padding:10px 0 18px"><div style="font-size:40px">🏆</div><h2 style="margin:6px 0" id="lbTitle">排行榜</h2><p style="color:var(--muted)" id="lbSub">答對越快分數越高，連對還有連擊！</p></div>
     <div id="revealInfo" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px;line-height:1.6"></div>
     <div class="lb" id="lbList"></div>
+    <div id="teamBoardLb"></div>
     <p id="autoNoteLb" style="text-align:center;color:var(--muted);margin:14px 0 0;min-height:20px"></p>
+    <button class="btn btn-outline" style="width:100%;margin-top:10px" onclick="exportRoomCsv()">⬇ 匯出成績 CSV</button>
     <button class="btn btn-primary" id="nextBtn" onclick="hostNext()" style="margin-top:10px">下一題 →</button>
     <p id="lbWait" style="display:none;text-align:center;color:var(--muted);margin-top:18px">等主持人進入下一題…</p>
   </div>
@@ -282,9 +308,12 @@ input,select,textarea{font-family:inherit}
 <section id="view-podium" class="view">
   <div class="wrap" style="text-align:center;max-width:760px">
     <div style="font-size:52px">🎉</div><h2 style="font-size:34px;margin:8px 0">遊戲結束！</h2><p style="color:var(--muted)">恭喜得獎者，也謝謝每一位玩家的參與</p>
+    <div id="teamWinner"></div>
     <div class="podium" id="podium"></div>
     <div class="lb" id="finalList" style="text-align:left"></div>
-    <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn btn-primary" id="againBtn" style="flex:1;margin:0" onclick="hostRestart()">↻ 再玩一次</button><button class="btn btn-outline" style="flex:1" onclick="leaveRoom()">回首頁</button><button class="btn btn-dark" style="flex:1" onclick="showView('create')">建立新測驗</button></div>
+    <div id="teamBoardPodium" style="text-align:left"></div>
+    <button class="btn btn-outline" style="width:100%;margin-top:16px" onclick="exportRoomCsv()">⬇ 匯出成績 CSV</button>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-primary" id="againBtn" style="flex:1;margin:0" onclick="hostRestart()">↻ 再玩一次</button><button class="btn btn-outline" style="flex:1" onclick="leaveRoom()">回首頁</button><button class="btn btn-dark" style="flex:1" onclick="showView('create')">建立新測驗</button></div>
   </div>
 </section>
 
@@ -370,6 +399,61 @@ const COLORS=["#e21b3c","#1368ce","#ffa602","#26890c","#7b2ff7","#ec4899","#0ea5
 const SHAPES=["▲","◆","●","■"];
 const ANS_CLASSES=["opt-red","opt-blue","opt-yellow","opt-green"];
 const ANS_COLORS=["#e21b3c","#1368ce","#ffa602","#26890c"];
+const TEAMS=[{id:'red',name:'紅隊',color:'#e21b3c'},{id:'blue',name:'藍隊',color:'#1368ce'},{id:'green',name:'綠隊',color:'#26890c'},{id:'yellow',name:'黃隊',color:'#ffa602'}];
+function teamOf(id){ for(let i=0;i<TEAMS.length;i++) if(TEAMS[i].id===id) return TEAMS[i]; return null; }
+function teamStandings(room){
+  if(!room||!room.quiz||!room.quiz.teamMode) return [];
+  const map={}; TEAMS.forEach(t=>{ map[t.id]={team:t,total:0,count:0}; });
+  playersArr(room).forEach(p=>{ if(p.team&&map[p.team]){ map[p.team].total+=p.score||0; map[p.team].count++; } });
+  return Object.keys(map).map(k=>map[k]).filter(x=>x.count>0).sort((a,b)=>b.total-a.total);
+}
+function teamBoardHtml(room){
+  const st=teamStandings(room);
+  if(!st.length) return '';
+  return '<h3 style="text-align:center;margin:22px 0 10px">👥 團隊排名（各隊總分）</h3><div class="lb">'+st.map((x,i)=>'<div class="lb-row"><b style="width:28px">'+(i+1)+'</b><span class="team-dot" style="background:'+x.team.color+'"></span><b style="flex:1">'+x.team.name+'</b><span style="color:var(--muted);font-size:13px">'+x.count+' 人</span><b>'+x.total+' 分</b></div>').join('')+'</div>';
+}
+/* 由每題作答紀錄推算每位玩家的答對題數與最高連擊 */
+function playerStats(room){
+  const stats={}, cur={};
+  const answers=(room&&room.answers)||{};
+  const ids=playersArr(room).map(p=>p.id);
+  Object.keys(answers).map(Number).sort((a,b)=>a-b).forEach(idx=>{
+    const a=answers[idx]||{};
+    ids.forEach(id=>{ if(!stats[id]) stats[id]={correct:0,maxStreak:0}; });
+    Object.keys(a).forEach(pid=>{
+      if(!stats[pid]) stats[pid]={correct:0,maxStreak:0};
+      if(a[pid]&&a[pid].isCorrect){ stats[pid].correct++; cur[pid]=(cur[pid]||0)+1; if(cur[pid]>stats[pid].maxStreak) stats[pid].maxStreak=cur[pid]; }
+      else cur[pid]=0;
+    });
+    ids.forEach(id=>{ if(!(id in a)) cur[id]=0; });
+  });
+  return stats;
+}
+/* ---------- CSV 匯出 ---------- */
+function csvCell(v){ v=String(v==null?'':v); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function downloadCsv(filename,rows){
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+function exportRoomCsv(){
+  if(!S.room){ toast('目前沒有可匯出的成績'); return; }
+  const room=S.room, stats=playerStats(room);
+  const rows=[['名次','暱稱','分數','答對題數','最高連擊']];
+  sortedPlayers(room).forEach((p,i)=>{ const st=stats[p.id]||{correct:0,maxStreak:0}; rows.push([i+1,p.name||'',p.score||0,st.correct,st.maxStreak]); });
+  downloadCsv('QuizLive成績_'+(room.quiz.title||'測驗')+'_'+(S.pin||'')+'.csv',rows);
+  toast('成績 CSV 已下載');
+}
+function exportGameCsv(key){
+  const g=recordsCache.games[key];
+  if(!g){ toast('找不到這場紀錄'); return; }
+  const rows=[['名次','暱稱','分數','答對題數','最高連擊']];
+  (g.players||[]).forEach((p,i)=>rows.push([i+1,p.name||'',p.score||0,p.correct||0,p.maxStreak||0]));
+  downloadCsv('QuizLive成績_'+(g.title||'測驗')+'_'+(g.pin||'')+'.csv',rows);
+  toast('成績 CSV 已下載');
+}
 
 let S={
   quiz:JSON.parse(JSON.stringify(PRESETS.general)),
@@ -426,21 +510,140 @@ function loadPreset(key){S.quiz=JSON.parse(JSON.stringify(PRESETS[key]));const t
 function loadPresetAndLobby(key){loadPreset(key);createRoom()}
 function renderEditor(){
   const wrap=document.getElementById('questionsEditor'); if(!wrap) return;
+  const tm=document.getElementById('teamModeSel'); if(tm) tm.value=S.quiz.teamMode?'1':'0';
   wrap.innerHTML=S.quiz.questions.map((qq,i)=>`
     <div class="q-editor">
-      <div class="q-editor-head"><span class="q-num">第 ${i+1} 題</span><span style="display:flex;gap:6px"><select onchange="updateQ(${i},'time',this.value)" style="padding:6px;border-radius:8px;border:1px solid var(--border)"><option ${qq.time==10?'selected':''} value="10">10 秒</option><option ${qq.time==15?'selected':''} value="15">15 秒</option><option ${qq.time==20?'selected':''} value="20">20 秒</option><option ${qq.time==30?'selected':''} value="30">30 秒</option></select><button class="btn btn-outline" style="min-height:36px;padding:6px 10px" onclick="removeQ(${i})">刪除</button></span></div>
+      <div class="q-editor-head"><span class="q-num">第 ${i+1} 題</span><span style="display:flex;gap:6px"><select onchange="updateQ(${i},'time',this.value)" style="padding:6px;border-radius:8px;border:1px solid var(--border)">${[10,15,20,30].indexOf(qq.time)<0?`<option selected value="${qq.time}">${qq.time} 秒</option>`:''}<option ${qq.time==10?'selected':''} value="10">10 秒</option><option ${qq.time==15?'selected':''} value="15">15 秒</option><option ${qq.time==20?'selected':''} value="20">20 秒</option><option ${qq.time==30?'selected':''} value="30">30 秒</option></select><button class="btn btn-outline" style="min-height:36px;padding:6px 10px" onclick="removeQ(${i})">刪除</button></span></div>
       <input value="${escapeHtml(qq.q)}" oninput="updateQ(${i},'q',this.value)" placeholder="輸入題目…" style="width:100%;padding:12px;border:2px solid var(--border);border-radius:12px;font-weight:700;font-size:16px">
       <div class="opt-grid">${qq.options.map((op,j)=>`<div class="opt ${ANS_CLASSES[j]} ${qq.correct===j?'correct':''}"><span style="font-size:18px">${SHAPES[j]}</span><input value="${escapeHtml(op)}" oninput="updateOpt(${i},${j},this.value)"><button onclick="setCorrect(${i},${j})" title="設為正確答案">${qq.correct===j?'✓':'○'}</button></div>`).join('')}</div>
+      <div style="margin-top:10px">
+        <input value="${escapeHtml(qq.image||'')}" oninput="updateQImage(${i},this)" placeholder="圖片網址（可選）：貼上圖片 URL，這題就會顯示圖片" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:12px">
+        <img class="q-img-preview" alt="題目圖片預覽" ${qq.image?`src="${escapeHtml(qq.image)}"`:''} style="display:${qq.image?'block':'none'}" onerror="this.style.display='none'" onload="if(this.getAttribute('src'))this.style.display='block'">
+      </div>
       <p style="font-size:12px;color:var(--muted);margin:8px 0 0">點右邊圈圈把該選項設為正確答案</p>
     </div>`).join('');
+}
+function updateQImage(i,el){
+  S.quiz.questions[i].image=el.value.trim();
+  const img=el.parentElement.querySelector('img');
+  if(img){ img.src=el.value.trim(); img.style.display=el.value.trim()?'block':'none'; }
 }
 function updateQ(i,k,v){ if(k==='time') S.quiz.questions[i].time=parseInt(v); else S.quiz.questions[i].q=v; }
 function updateOpt(i,j,v){S.quiz.questions[i].options[j]=v}
 function setCorrect(i,j){S.quiz.questions[i].correct=j;renderEditor()}
 function removeQ(i){ if(S.quiz.questions.length<=1){toast('至少要留 1 題');return} S.quiz.questions.splice(i,1);renderEditor()}
-function addQuestion(){S.quiz.questions.push({q:"新題目：請輸入問題？",options:["選項 A","選項 B","選項 C","選項 D"],correct:0,time:20});renderEditor();toast('已新增一題')}
+function addQuestion(){S.quiz.questions.push({q:"新題目：請輸入問題？",options:["選項 A","選項 B","選項 C","選項 D"],correct:0,time:20,image:""});renderEditor();toast('已新增一題')}
 function syncTitle(){ const t=document.getElementById('quizTitle'); if(t&&t.value.trim()) S.quiz.title=t.value.trim(); }
-function goToLobbyFromEditor(){ syncTitle(); createRoom(); }
+function syncTeamMode(){ const tm=document.getElementById('teamModeSel'); if(tm) S.quiz.teamMode=(tm.value==='1'); }
+function goToLobbyFromEditor(){ syncTitle(); syncTeamMode(); createRoom(); }
+
+/* ---------- 題庫匯入（JSON / CSV） ---------- */
+function normalizeQuestion(raw){
+  if(!raw) return null;
+  const q=String(raw.q||raw.question||'').trim();
+  if(!q) return null;
+  let opts=raw.options||raw.choices;
+  if(!Array.isArray(opts)) opts=[raw.a,raw.b,raw.c,raw.d];
+  opts=opts.map(o=>String(o==null?'':o)).slice(0,4);
+  while(opts.length<4) opts.push('選項 '+(opts.length+1));
+  let c=raw.correct;
+  if(typeof c==='string'){
+    const t=c.trim();
+    if(/^[1-4]$/.test(t)) c=parseInt(t,10)-1;
+    else if(/^[A-Da-d]$/.test(t)) c=t.toUpperCase().charCodeAt(0)-65;
+    else { const ix=opts.indexOf(t); c=ix>=0?ix:0; }
+  }else if(typeof c==='number'){
+    if(c>=1&&c<=4&&(raw.correctIsOneBased)) c=c-1;
+    if(!(c>=0&&c<=3)) c=0;
+  }else c=0;
+  let t=parseInt(raw.time,10);
+  if(!(t>0)) t=20; if(t>120) t=120;
+  return {q:q,options:opts,correct:c,time:t,image:String(raw.image||raw.img||raw.imageUrl||'').trim()};
+}
+function parseCsv(text){
+  const rows=[]; let row=[], cur='', inQ=false;
+  const s=String(text||'');
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(inQ){
+      if(ch==='"'){ if(s[i+1]==='"'){ cur+='"'; i++; } else inQ=false; }
+      else cur+=ch;
+    }else if(ch==='"') inQ=true;
+    else if(ch===','){ row.push(cur); cur=''; }
+    else if(ch==='\n'){ row.push(cur); cur=''; rows.push(row); row=[]; }
+    else if(ch==='\r'){ /* skip */ }
+    else cur+=ch;
+  }
+  if(cur!==''||row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function parseQuizText(text){
+  text=String(text||'').trim();
+  if(!text) return null;
+  try{
+    const j=JSON.parse(text);
+    const arr=Array.isArray(j)?j:(j.questions||[]);
+    const qs=arr.map(normalizeQuestion).filter(Boolean);
+    if(qs.length) return {title:(j&&!Array.isArray(j)&&j.title)||'匯入的測驗',teamMode:!!(j&&!Array.isArray(j)&&j.teamMode),questions:qs};
+  }catch(e){ /* 不是 JSON，改試 CSV */ }
+  const rows=parseCsv(text), qs=[];
+  rows.forEach((r,ri)=>{
+    if(!r||r.length<6) return;
+    const first=String(r[0]||'').trim();
+    if(ri===0&&(first==='題目'||/question/i.test(first))) return;
+    const q=normalizeQuestion({q:r[0],options:[r[1],r[2],r[3],r[4]],correct:r[5],time:r[6],image:r[7]});
+    if(q) qs.push(q);
+  });
+  if(qs.length) return {title:'匯入的測驗',teamMode:false,questions:qs};
+  return null;
+}
+function applyImportedQuiz(quiz){
+  S.quiz=quiz;
+  const t=document.getElementById('quizTitle'); if(t) t.value=quiz.title;
+  renderEditor(); showView('create');
+  toast('已匯入 '+quiz.questions.length+' 題：'+quiz.title);
+}
+function importQuizFile(input){
+  const f=input.files&&input.files[0];
+  if(!f) return;
+  f.text().then(function(txt){
+    const quiz=parseQuizText(txt);
+    if(quiz) applyImportedQuiz(quiz);
+    else toast('匯入失敗：檔案格式不正確（需要 JSON 或 CSV）');
+    input.value='';
+  }).catch(function(){ toast('讀取檔案失敗'); input.value=''; });
+}
+function importQuizPaste(){
+  const el=document.getElementById('importText');
+  const quiz=parseQuizText(el?el.value:'');
+  if(quiz){ applyImportedQuiz(quiz); if(el) el.value=''; }
+  else toast('匯入失敗：請貼上 JSON 或 CSV 格式的題庫');
+}
+
+/* ---------- 分享連結（題庫編碼進網址） ---------- */
+const SHARE_BASE='https://yihongz625.github.io/kahoot-clone-v1/';
+function encodeQuizLink(quiz){
+  const payload={title:quiz.title||'測驗',teamMode:!!quiz.teamMode,questions:(quiz.questions||[]).map(q=>({q:q.q,options:q.options,correct:q.correct,time:q.time,image:q.image||''}))};
+  const b=btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return SHARE_BASE+'#quiz='+b;
+}
+function copyLinkOut(text,okMsg){
+  const out=document.getElementById('shareLinkOut');
+  if(out){ out.value=text; out.style.display='block'; }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }).catch(function(){ if(out){ out.focus(); out.select(); } toast('連結已產生，請手動複製'); });
+  }else if(out){ out.focus(); out.select(); toast('連結已產生，請手動複製'); }
+}
+function shareCurrentQuiz(){
+  syncTitle(); syncTeamMode();
+  if(!S.quiz.questions.length){ toast('至少要有一題才能分享'); return; }
+  copyLinkOut(encodeQuizLink(S.quiz),'分享連結已複製！傳給朋友，打開就能載入這組測驗');
+}
+function shareSavedQuiz(key){
+  const qz=recordsCache.quizzes[key];
+  if(!qz||!qz.questions){ toast('找不到這組測驗'); return; }
+  copyLinkOut(encodeQuizLink({title:qz.title||'我的測驗',teamMode:!!qz.teamMode,questions:qz.questions}),'分享連結已複製！傳給朋友，打開就能載入這組測驗');
+}
 
 /* ---------- ROOM: HOST CREATE / PLAYER JOIN ---------- */
 async function createRoom(){
@@ -471,6 +674,7 @@ async function createRoom(){
   S.busy=false;
 }
 
+let pendingJoin=null;
 async function joinAsPlayer(){
   if(!requireFb()||S.busy) return;
   const pin=document.getElementById('joinPin').value.trim();
@@ -484,12 +688,38 @@ async function joinAsPlayer(){
     if(!snap.exists()){ toast('找不到這個房間，請確認 PIN 是否正確'); S.busy=false; return; }
     const room=snap.val();
     if(room.status && room.status!=='lobby'){ toast('這場遊戲已經開始，請等下一場'); S.busy=false; return; }
+    if(room.quiz && room.quiz.teamMode){
+      pendingJoin={pin:pin,name:name,room:room};
+      const tp=document.getElementById('teamPick');
+      if(tp) tp.style.display='block';
+      const tt=document.getElementById('teamPickTitle');
+      if(tt) tt.textContent='這場是團隊模式，'+name+' 請選擇你的隊伍：';
+      toast('這場有團隊模式，請先選一個隊伍');
+      S.busy=false; return;
+    }
+    await doJoin(pin,name,null,room);
+  }catch(e){ toast('加入失敗，請檢查網路後再試'); }
+  S.busy=false;
+}
+function pickTeam(teamId){
+  if(!pendingJoin) return;
+  const pj=pendingJoin; pendingJoin=null;
+  const tp=document.getElementById('teamPick'); if(tp) tp.style.display='none';
+  doJoin(pj.pin,pj.name,teamId,pj.room);
+}
+async function doJoin(pin,name,team,room){
+  if(S.busy) return;
+  S.busy=true;
+  try{
+    const ref=db.ref('rooms/'+pin);
     const myId=genId();
-    const count=Object.keys(room.players||{}).length;
-    await ref.child('players/'+myId).set({name:name,score:0,streak:0,color:COLORS[count%COLORS.length],host:false,joinedAt:Date.now()});
+    const count=Object.keys((room&&room.players)||{}).length;
+    const pdata={name:name,score:0,streak:0,color:COLORS[count%COLORS.length],host:false,joinedAt:Date.now()};
+    if(team) pdata.team=team;
+    await ref.child('players/'+myId).set(pdata);
     ref.child('players/'+myId).onDisconnect().remove();
     attachRoom(pin,'player',myId);
-    toast('歡迎 '+name+'！已加入房間 '+pin);
+    toast('歡迎 '+name+'！已加入房間 '+pin+(team?'（'+(teamOf(team)||{}).name+'）':''));
   }catch(e){ toast('加入失敗，請檢查網路後再試'); }
   S.busy=false;
 }
@@ -561,7 +791,7 @@ function renderLobby(room){
   document.getElementById('lobbyTitle').textContent=room.quiz.title;
   const arr=playersArr(room).sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));
   document.getElementById('playerCount').textContent=arr.length;
-  document.getElementById('playersGrid').innerHTML=arr.map(p=>`<div class="player-chip"><span class="avatar" style="background:${p.color||'#46178f'}">${escapeHtml((p.name||'?')[0])}</span>${escapeHtml(p.name)}${p.id===S.myId?' (你)':''}${p.host?' <small style="color:#888">主持人</small>':''}</div>`).join('')||'<p style="opacity:.8">還沒有玩家加入</p>';
+  document.getElementById('playersGrid').innerHTML=arr.map(p=>{ const tm=teamOf(p.team); return `<div class="player-chip"><span class="avatar" style="background:${p.color||'#46178f'}">${escapeHtml((p.name||'?')[0])}</span>${escapeHtml(p.name)}${p.id===S.myId?' (你)':''}${p.host?' <small style="color:#888">主持人</small>':''}${tm?` <span style="background:${tm.color};color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px">${tm.name}</span>`:''}</div>`; }).join('')||'<p style="opacity:.8">還沒有玩家加入</p>';
   const sb=document.getElementById('startBtn');
   sb.style.display = S.role==='host' ? '' : 'none';
   sb.textContent='▶ 開始遊戲 ('+room.quiz.questions.length+' 題)';
@@ -580,6 +810,8 @@ function renderGame(room){
     document.getElementById('qProgress').textContent='第 '+(idx+1)+' / '+room.quiz.questions.length+' 題';
     document.getElementById('gameQuizTitle').textContent=room.quiz.title;
     document.getElementById('questionText').textContent=q.q;
+    const qi=document.getElementById('questionImage');
+    if(qi){ if(q.image){ qi.src=q.image; qi.style.display='block'; } else { qi.removeAttribute('src'); qi.style.display='none'; } }
     const grid=document.getElementById('answersGrid');
     grid.innerHTML=q.options.map((op,i)=>`<button class="answer-btn" style="background:${ANS_COLORS[i]}" onclick="submitAnswer(${i})" id="ans-${i}"><span class="shape-icon">${SHAPES[i]}</span><span>${escapeHtml(op)}</span><span style="margin-left:auto;font-size:13px;opacity:.9" id="count-${i}"></span></button>`).join('');
     document.getElementById('hostBar').style.display = S.role==='host' ? '' : 'none';
@@ -715,7 +947,8 @@ function renderLeaderboard(room){
   document.getElementById('lbTitle').textContent= idx===room.quiz.questions.length-1 ? '最終排行榜' : '目前排行榜';
   const sorted=sortedPlayers(room);
   const max=Math.max(1,...sorted.map(p=>p.score||0));
-  document.getElementById('lbList').innerHTML=sorted.map((p,i)=>`<div class="lb-row ${p.id===S.myId?'me':''}"><b style="width:28px">${i+1}</b><span class="avatar" style="background:${p.color||'#46178f'}">${escapeHtml((p.name||'?')[0])}</span><div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${escapeHtml(p.name)}${p.id===S.myId?' (你)':''} ${(p.streak||0)>=2?'🔥x'+p.streak:''}</b><b>${p.score||0} 分</b></div><div class="lb-bar" style="width:${(p.score||0)/max*100}%"></div></div></div>`).join('');
+  document.getElementById('lbList').innerHTML=sorted.map((p,i)=>{ const tm=teamOf(p.team); return `<div class="lb-row ${p.id===S.myId?'me':''}"><b style="width:28px">${i+1}</b><span class="avatar" style="background:${p.color||'#46178f'}">${escapeHtml((p.name||'?')[0])}</span><div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${tm?'<span class="team-dot" style="background:'+tm.color+';margin-right:5px"></span>':''}${escapeHtml(p.name)}${p.id===S.myId?' (你)':''} ${(p.streak||0)>=2?'🔥x'+p.streak:''}</b><b>${p.score||0} 分</b></div><div class="lb-bar" style="width:${(p.score||0)/max*100}%"></div></div></div>`; }).join('');
+  document.getElementById('teamBoardLb').innerHTML=teamBoardHtml(room);
   const isHost=S.role==='host';
   document.getElementById('nextBtn').style.display= isHost ? '' : 'none';
   document.getElementById('nextBtn').textContent= idx===room.quiz.questions.length-1 ? '🏆 看頒獎台 →' : '下一題 →';
@@ -726,7 +959,10 @@ function renderPodium(room){
   const top=[sorted[1],sorted[0],sorted[2]].filter(Boolean);
   const heights=[110,150,90]; const medals=['🥈','🥇','🥉']; const labels=['第 2 名','第 1 名','第 3 名'];
   document.getElementById('podium').innerHTML=top.map((p,i)=>`<div class="podium-col ${i===1?'first':''}" style="min-height:${heights[i]}px"><div style="font-size:28px">${medals[i]}</div><div class="avatar" style="background:${p.color||'#46178f'};margin:8px auto;width:44px;height:44px;font-size:20px">${escapeHtml((p.name||'?')[0])}</div><b>${escapeHtml(p.name)}</b><div style="color:var(--muted);font-size:13px">${labels[i]} • ${p.score||0} 分</div></div>`).join('');
-  document.getElementById('finalList').innerHTML=sorted.map((p,i)=>`<div class="lb-row ${p.id===S.myId?'me':''}"><b style="width:28px">${i+1}</b><span class="avatar" style="background:${p.color||'#46178f'}">${escapeHtml((p.name||'?')[0])}</span><b style="flex:1">${escapeHtml(p.name)}</b><b>${p.score||0} 分</b></div>`).join('');
+  document.getElementById('finalList').innerHTML=sorted.map((p,i)=>{ const tm=teamOf(p.team); return `<div class="lb-row ${p.id===S.myId?'me':''}"><b style="width:28px">${i+1}</b><span class="avatar" style="background:${p.color||'#46178f'}">${escapeHtml((p.name||'?')[0])}</span><b style="flex:1">${tm?'<span class="team-dot" style="background:'+tm.color+';margin-right:5px"></span>':''}${escapeHtml(p.name)}</b><b>${p.score||0} 分</b></div>`; }).join('');
+  const st=teamStandings(room);
+  document.getElementById('teamWinner').innerHTML=st.length?'<div class="team-win">🏆 獲勝隊伍：<span class="team-dot" style="background:'+st[0].team.color+'"></span> <b>'+st[0].team.name+'</b>（總分 '+st[0].total+' 分）</div>':'';
+  document.getElementById('teamBoardPodium').innerHTML=teamBoardHtml(room);
   document.getElementById('againBtn').style.display= S.role==='host' ? '' : 'none';
   maybeSaveGameRecord(room);
   if(!S.confettiDone){ S.confettiDone=true; launchConfetti(); }
@@ -793,6 +1029,7 @@ function saveQuizRecord(){
   if(!currentUser||!db) return;
   db.ref('users/'+currentUser.uid+'/quizzes').push({
     title:S.quiz.title,
+    teamMode:!!S.quiz.teamMode,
     questions:S.quiz.questions,
     createdAt:firebase.database.ServerValue.TIMESTAMP
   }).catch(function(){});
@@ -800,7 +1037,8 @@ function saveQuizRecord(){
 function maybeSaveGameRecord(room){
   if(S.role!=='host'||!currentUser||!db||S.gameSaved) return;
   S.gameSaved=true;
-  const players=sortedPlayers(room).map(p=>({name:p.name,score:p.score||0}));
+  const stats=playerStats(room);
+  const players=sortedPlayers(room).map(p=>{ const st=stats[p.id]||{correct:0,maxStreak:0}; return {name:p.name,score:p.score||0,correct:st.correct,maxStreak:st.maxStreak,team:p.team||null}; });
   db.ref('users/'+currentUser.uid+'/games').push({
     pin:S.pin, title:room.quiz.title,
     playedAt:firebase.database.ServerValue.TIMESTAMP,
@@ -825,14 +1063,14 @@ async function renderRecords(){
     qEl.innerHTML=qKeys.length?qKeys.map(k=>{
       const qz=recordsCache.quizzes[k];
       const when=qz.createdAt?new Date(qz.createdAt).toLocaleString('zh-TW'):'';
-      return '<div class="lb-row"><div style="flex:1"><b>'+escapeHtml(qz.title||'未命名測驗')+'</b><div style="color:var(--muted);font-size:13px">'+((qz.questions||[]).length)+' 題'+(when?' • '+escapeHtml(when):'')+'</div></div><div class="rec-actions"><button class="btn btn-primary" onclick="useSavedQuiz(\''+k+'\',\'room\')">▶ 開房間</button><button class="btn btn-outline" onclick="useSavedQuiz(\''+k+'\',\'edit\')">編輯</button><button class="btn btn-outline" onclick="deleteSavedQuiz(\''+k+'\')">刪除</button></div></div>';
+      return '<div class="lb-row"><div style="flex:1"><b>'+escapeHtml(qz.title||'未命名測驗')+'</b><div style="color:var(--muted);font-size:13px">'+((qz.questions||[]).length)+' 題'+(when?' • '+escapeHtml(when):'')+'</div></div><div class="rec-actions"><button class="btn btn-primary" onclick="useSavedQuiz(\''+k+'\',\'room\')">▶ 開房間</button><button class="btn btn-outline" onclick="useSavedQuiz(\''+k+'\',\'edit\')">編輯</button><button class="btn btn-outline" onclick="shareSavedQuiz(\''+k+'\')">🔗 分享連結</button><button class="btn btn-outline" onclick="deleteSavedQuiz(\''+k+'\')">刪除</button></div></div>';
     }).join(''):'<p style="color:var(--muted)">還沒有儲存的測驗。你登入後建立房間時，會自動存一份到這裡。</p>';
     const gKeys=Object.keys(recordsCache.games).sort((a,b)=>((recordsCache.games[b].playedAt||0)-(recordsCache.games[a].playedAt||0)));
     gEl.innerHTML=gKeys.length?gKeys.map(k=>{
       const g=recordsCache.games[k];
       const when=g.playedAt?new Date(g.playedAt).toLocaleString('zh-TW'):'';
       const rows=(g.players||[]).map((p,i)=>'<div style="display:flex;justify-content:space-between;font-size:14px;padding:3px 0"><span>'+(i+1)+'. '+escapeHtml(p.name||'')+'</span><b>'+(p.score||0)+' 分</b></div>').join('');
-      return '<div class="lb-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+escapeHtml(g.title||'測驗')+'</b><span style="color:var(--muted);font-size:13px">PIN '+(escapeHtml(g.pin||''))+(when?' • '+escapeHtml(when):'')+'</span></div><div style="margin-top:8px">'+rows+'</div></div>';
+      return '<div class="lb-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+escapeHtml(g.title||'測驗')+'</b><span style="color:var(--muted);font-size:13px">PIN '+(escapeHtml(g.pin||''))+(when?' • '+escapeHtml(when):'')+'</span></div><div style="margin-top:8px">'+rows+'</div><button class="btn btn-outline" style="margin-top:10px;min-height:38px;padding:8px 12px;font-size:14px" onclick="exportGameCsv(\''+k+'\')">⬇ 匯出成績 CSV</button></div>';
     }).join(''):'<p style="color:var(--muted)">還沒有歷史場次。你主持完一場遊戲後，排行榜會自動存到這裡。</p>';
   }catch(e){
     qEl.innerHTML='<p style="color:var(--muted)">讀取失敗，請檢查網路後重新整理。</p>';
@@ -842,7 +1080,7 @@ async function renderRecords(){
 function useSavedQuiz(key,mode){
   const qz=recordsCache.quizzes[key];
   if(!qz||!qz.questions){ toast('找不到這組測驗'); return; }
-  S.quiz=JSON.parse(JSON.stringify({title:qz.title||'我的測驗',questions:qz.questions}));
+  S.quiz=JSON.parse(JSON.stringify({title:qz.title||'我的測驗',teamMode:!!qz.teamMode,questions:qz.questions}));
   const t=document.getElementById('quizTitle'); if(t) t.value=S.quiz.title;
   if(mode==='room'){ createRoom(); }
   else{ renderEditor(); showView('create'); toast('已載入到編輯器：'+S.quiz.title); }
@@ -855,6 +1093,25 @@ function deleteSavedQuiz(key){
 }
 
 renderEditor();
+
+/* 開啟分享連結時：把網址 hash 裡的題庫載入編輯器 */
+(function(){
+  const m=(location.hash||'').match(/quiz=([A-Za-z0-9\-_]+)/);
+  if(!m) return;
+  try{
+    const json=decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))));
+    const j=JSON.parse(json);
+    const arr=Array.isArray(j)?j:(j.questions||[]);
+    const qs=arr.map(normalizeQuestion).filter(Boolean);
+    if(qs.length){
+      S.quiz={title:(j&&j.title)||'分享的測驗',teamMode:!!(j&&j.teamMode),questions:qs};
+      const t=document.getElementById('quizTitle'); if(t) t.value=S.quiz.title;
+      renderEditor(); showView('create');
+      toast('已載入分享連結的測驗：'+S.quiz.title);
+    }
+  }catch(e){ /* 連結內容不完整就忽略 */ }
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+})();
 </script>
 </body>
 </html>
