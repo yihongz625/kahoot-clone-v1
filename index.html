@@ -28,7 +28,7 @@ input,select,textarea{font-family:inherit}
 /* HEADER */
 .topbar{position:sticky;top:0;z-index:50;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;box-shadow:0 4px 20px rgba(0,0,0,.25)}
 .logo{font-family:Montserrat,sans-serif;font-weight:900;font-size:26px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
-.top-actions{display:flex;gap:8px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .top-actions button{border:2px solid rgba(255,255,255,.9);background:transparent;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800}
 .top-actions button.solid{background:#fff;color:var(--purple);border-color:#fff}
 
@@ -137,6 +137,12 @@ input,select,textarea{font-family:inherit}
 .confetti{position:fixed;pointer-events:none;width:10px;height:14px;top:-20px;z-index:99;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;z-index:100;display:none;max-width:92vw;text-align:center}
+.user-chip{align-items:center;gap:8px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.9);border-radius:999px;padding:4px 6px 4px 4px;color:#fff;font-weight:800}
+.user-chip img{width:30px;height:30px;border-radius:50%}
+.user-chip button{border:none;background:#fff;color:var(--purple);border-radius:999px;padding:6px 12px;font-weight:800;min-height:36px}
+.rec-actions{display:flex;gap:6px;flex-wrap:wrap}
+.rec-actions button{min-height:38px;padding:8px 12px;font-size:14px}
+@media(max-width:600px){#userName{display:none}}
 @media(max-width:820px){
   .hero-inner,.editor-grid{grid-template-columns:1fr}
   .quiz-grid{grid-template-columns:1fr}
@@ -144,7 +150,7 @@ input,select,textarea{font-family:inherit}
   .opt-grid{grid-template-columns:1fr}
   .topbar{padding:10px 12px}.logo{font-size:22px}
 }
-@media(max-width:600px){.top-actions button{padding:7px 12px;font-size:14px;white-space:nowrap}.logo{font-size:21px}}
+@media(max-width:600px){.top-actions button{padding:6px 9px;font-size:13px;white-space:nowrap}.top-actions{gap:6px}.logo{font-size:20px}.topbar{flex-wrap:wrap;gap:6px}}
 @media(max-width:480px){.answers{grid-template-columns:1fr}.answer-btn{min-height:64px}}
 </style>
 </head>
@@ -154,6 +160,8 @@ input,select,textarea{font-family:inherit}
   <div class="top-actions">
     <button onclick="showView('home')">首頁</button>
     <button class="solid" onclick="showView('create')">＋ 建立測驗</button>
+    <button id="authLoginBtn" onclick="signInGoogle()">Google 登入</button>
+    <span id="userChip" class="user-chip" style="display:none"><img id="userAvatar" alt=""><span id="userName"></span><button onclick="signOutGoogle()">登出</button></span>
   </div>
 </header>
 
@@ -186,6 +194,10 @@ input,select,textarea{font-family:inherit}
   </div>
 
   <div class="wrap">
+    <div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px"><h3 style="margin:0 0 4px">📚 我的紀錄</h3><p style="margin:0;color:var(--muted);font-size:14px;line-height:1.5">用 Google 登入後，你建立的測驗和每一場的排行榜會自動保存，隨時回來查看或再開一場。沒登入也能照常玩，只是不保存個人紀錄。</p></div>
+      <button class="btn btn-primary" style="width:auto;margin:0" onclick="showView('records')">查看我的紀錄</button>
+    </div>
     <h2 class="section-title">範例測驗 — 點了就能開房間</h2>
     <p class="section-sub">內建 3 組題庫，選一組就能建立房間、邀請大家加入。也可以在建立頁面改成你自己的題目。</p>
     <div class="quiz-grid">
@@ -251,6 +263,7 @@ input,select,textarea{font-family:inherit}
     <button class="btn btn-white" onclick="hostReveal()">✓ 公布答案</button>
     <button class="btn" style="background:#111;color:#fff" onclick="hostLeaderboard()">🏆 看排行榜 →</button>
   </div>
+  <div id="autoNoteGame" style="max-width:900px;margin:0 auto;padding:0 16px 22px;text-align:center;font-weight:700;opacity:.9"></div>
 </section>
 
 <!-- LEADERBOARD -->
@@ -259,7 +272,8 @@ input,select,textarea{font-family:inherit}
     <div style="text-align:center;padding:10px 0 18px"><div style="font-size:40px">🏆</div><h2 style="margin:6px 0" id="lbTitle">排行榜</h2><p style="color:var(--muted)" id="lbSub">答對越快分數越高，連對還有連擊！</p></div>
     <div id="revealInfo" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px;line-height:1.6"></div>
     <div class="lb" id="lbList"></div>
-    <button class="btn btn-primary" id="nextBtn" onclick="hostNext()" style="margin-top:18px">下一題 →</button>
+    <p id="autoNoteLb" style="text-align:center;color:var(--muted);margin:14px 0 0;min-height:20px"></p>
+    <button class="btn btn-primary" id="nextBtn" onclick="hostNext()" style="margin-top:10px">下一題 →</button>
     <p id="lbWait" style="display:none;text-align:center;color:var(--muted);margin-top:18px">等主持人進入下一題…</p>
   </div>
 </section>
@@ -274,10 +288,44 @@ input,select,textarea{font-family:inherit}
   </div>
 </section>
 
+<!-- RECORDS -->
+<section id="view-records" class="view">
+  <div class="wrap" style="max-width:820px">
+    <button class="btn btn-outline" onclick="showView('home')">← 回首頁</button>
+    <h2 class="section-title" style="font-size:30px">我的紀錄</h2>
+    <div id="recordsNeedLogin" class="panel" style="display:none">
+      <h3 style="margin-top:0">登入後就能保存紀錄</h3>
+      <p style="color:var(--muted);line-height:1.6">用 Google 登入後，你建立的測驗會存進「我的測驗」，每場打完的排行榜會存進「歷史場次」。沒登入也可以照常玩，只是不會保存個人紀錄。</p>
+      <button class="btn btn-primary" style="width:auto;margin:0" onclick="signInGoogle()">用 Google 登入</button>
+    </div>
+    <div id="recordsContent" style="display:none">
+      <h3 class="section-title" style="font-size:20px">我的測驗</h3>
+      <div id="myQuizzes" class="lb"></div>
+      <h3 class="section-title" style="font-size:20px">歷史場次與排行榜</h3>
+      <div id="myGames" class="lb"></div>
+    </div>
+  </div>
+</section>
+
+<div id="resumeBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:110;background:#111;color:#fff;border-radius:999px;padding:8px 8px 8px 18px;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:94vw;flex-wrap:wrap;justify-content:center">
+  <span id="resumeText" style="font-weight:800;font-size:14px"></span>
+  <button class="btn btn-red" style="padding:9px 16px" onclick="returnToRoom()">回到房間</button>
+  <button class="btn btn-white" style="padding:9px 16px" onclick="leaveRoom()">離開房間</button>
+</div>
+
+<div id="authHelp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:120;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--surface);color:var(--text);border-radius:20px;max-width:520px;width:100%;padding:22px">
+    <h3 style="margin:0 0 10px">Google 登入尚未啟用</h3>
+    <p style="line-height:1.7;color:var(--muted);margin:0 0 14px">這不是程式壞掉，而是這個 Firebase 專案還沒開啟 Google 登入提供者。請到 <b style="color:var(--text)">Firebase Console → Authentication → Sign-in method</b>，把 <b style="color:var(--text)">Google</b> 啟用並儲存，回到這裡重新整理頁面後就能登入了。</p>
+    <button class="btn btn-primary" style="margin:0" onclick="document.getElementById('authHelp').style.display='none'">知道了</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyCldoATBQXvtmEUwMEmD7oN7b_RxHupl68",
@@ -327,7 +375,8 @@ let S={
   quiz:JSON.parse(JSON.stringify(PRESETS.general)),
   pin:null, role:null, myId:null,
   room:null, roomRef:null,
-  timer:null, qKey:null, confettiDone:false, busy:false
+  timer:null, qKey:null, confettiDone:false, busy:false,
+  away:false, autoKey:null, autoTimer:null, autoLeft:0, gameSaved:false
 };
 
 function genId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,9); }
@@ -336,11 +385,37 @@ function myPlayer(){ if(!S.room||!S.myId) return null; return (S.room.players||{
 function curAnswers(){ if(!S.room) return {}; return ((S.room.answers||{})[S.room.current])||{}; }
 
 function showView(id){
-  if((id==='home'||id==='create') && S.roomRef){ detachRoom(); }
+  // 在房間裡按到首頁/建立/紀錄時，不要拆掉房間連線：改成「暫離」狀態，下方會出現回到房間的橫條
+  if(S.roomRef && (id==='home'||id==='create'||id==='records')) S.away=true;
+  if(S.away && S.roomRef && ['lobby','game','leaderboard','podium'].indexOf(id)>=0){ renderResumeBar(); return; }
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-'+id).classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
   if(id==='create') renderEditor();
+  if(id==='records') renderRecords();
+  renderResumeBar();
+}
+function renderResumeBar(){
+  const bar=document.getElementById('resumeBar');
+  if(!bar) return;
+  if(S.away && S.roomRef && S.room){
+    const st=S.room.status||'lobby';
+    const label={lobby:'大廳等待中',playing:'遊戲進行中',revealed:'已公布答案',leaderboard:'排行榜',podium:'頒獎台'}[st]||st;
+    document.getElementById('resumeText').textContent='🎮 房間 PIN '+S.pin+' • '+label+'（'+(S.role==='host'?'主持人':'玩家')+'）';
+    bar.style.display='flex';
+  }else{
+    bar.style.display='none';
+  }
+}
+function returnToRoom(){
+  if(!S.roomRef||!S.room){ S.away=false; renderResumeBar(); showView('home'); return; }
+  S.away=false;
+  const room=S.room; const st=room.status||'lobby';
+  if(st==='lobby'){ renderLobby(room); showView('lobby'); }
+  else if(st==='playing'||st==='revealed'){ S.qKey=null; renderGame(room); }
+  else if(st==='leaderboard'){ renderLeaderboard(room); showView('leaderboard'); }
+  else if(st==='podium'){ renderPodium(room); showView('podium'); }
+  renderResumeBar();
 }
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
 function escapeHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -390,6 +465,7 @@ async function createRoom(){
       players:players
     });
     attachRoom(pin,'host',myId);
+    saveQuizRecord();
     toast('房間已建立，PIN：'+pin);
   }catch(e){ toast('建立房間失敗，請檢查網路後再試'); }
   S.busy=false;
@@ -428,11 +504,15 @@ function detachRoom(){
   if(S.roomRef){ S.roomRef.off('value',onRoomUpdate); }
   S.roomRef=null; S.room=null; S.pin=null; S.role=null; S.myId=null; S.qKey=null;
   clearInterval(S.timer);
+  clearInterval(S.autoTimer); S.autoTimer=null; S.autoKey=null;
+  S.away=false; S.gameSaved=false;
+  renderResumeBar();
 }
 function leaveRoom(){
   if(S.roomRef && S.role==='player' && S.myId){
     S.roomRef.child('players/'+S.myId).remove().catch(function(){});
   }
+  detachRoom();
   showView('home');
 }
 
@@ -445,10 +525,29 @@ function onRoomUpdate(snap){
   S.room=snap.val();
   const room=S.room;
   const status=room.status||'lobby';
+  const idx=room.current||0;
   if(status==='lobby'){ clearInterval(S.timer); S.qKey=null; renderLobby(room); showView('lobby'); }
   else if(status==='playing'||status==='revealed'){ renderGame(room); }
   else if(status==='leaderboard'){ clearInterval(S.timer); renderLeaderboard(room); showView('leaderboard'); }
   else if(status==='podium'){ clearInterval(S.timer); renderPodium(room); showView('podium'); }
+  renderResumeBar();
+  // 主持人自動進行：公布答案 4 秒後自動看排行榜，排行榜 6 秒後自動進入下一題／頒獎台（按鈕仍可手動搶先）
+  if(S.role==='host'){
+    let akey=null, asec=0, aact=null;
+    if(status==='revealed'){ akey='rev:'+idx; asec=4; aact=hostLeaderboard; }
+    else if(status==='leaderboard'){ akey='lb:'+idx; asec=6; aact=hostNext; }
+    if(akey!==S.autoKey){
+      clearInterval(S.autoTimer); S.autoTimer=null; S.autoKey=akey;
+      if(akey){
+        S.autoLeft=asec; updateAutoNote();
+        S.autoTimer=setInterval(function(){
+          S.autoLeft--;
+          if(S.autoLeft<=0){ clearInterval(S.autoTimer); S.autoTimer=null; S.autoKey=null; updateAutoNote(); aact(); }
+          else updateAutoNote();
+        },1000);
+      }else updateAutoNote();
+    }
+  }
   // 主持人自動公布：所有人都作答完就公布答案
   if(S.role==='host' && status==='playing'){
     const total=playersArr(room).length;
@@ -568,6 +667,13 @@ function submitAnswer(choice){
   });
 }
 
+function updateAutoNote(){
+  const g=document.getElementById('autoNoteGame');
+  const l=document.getElementById('autoNoteLb');
+  if(g) g.textContent=(S.autoKey&&S.autoKey.indexOf('rev:')===0)?'⏱ '+S.autoLeft+' 秒後自動顯示排行榜':'';
+  if(l) l.textContent=(S.autoKey&&S.autoKey.indexOf('lb:')===0)?'⏱ '+S.autoLeft+' 秒後自動進入下一步（也可點下方按鈕立即前往）':'';
+}
+
 /* ---------- HOST CONTROLS ---------- */
 function startGame(){
   if(S.role!=='host'||!S.roomRef) return;
@@ -594,6 +700,7 @@ function hostRestart(){
   const updates={status:'playing',current:0,questionStartedAt:firebase.database.ServerValue.TIMESTAMP,answers:null};
   playersArr(S.room).forEach(p=>{ updates['players/'+p.id+'/score']=0; updates['players/'+p.id+'/streak']=0; });
   S.confettiDone=false;
+  S.gameSaved=false;
   S.roomRef.update(updates);
 }
 
@@ -621,12 +728,132 @@ function renderPodium(room){
   document.getElementById('podium').innerHTML=top.map((p,i)=>`<div class="podium-col ${i===1?'first':''}" style="min-height:${heights[i]}px"><div style="font-size:28px">${medals[i]}</div><div class="avatar" style="background:${p.color||'#46178f'};margin:8px auto;width:44px;height:44px;font-size:20px">${escapeHtml((p.name||'?')[0])}</div><b>${escapeHtml(p.name)}</b><div style="color:var(--muted);font-size:13px">${labels[i]} • ${p.score||0} 分</div></div>`).join('');
   document.getElementById('finalList').innerHTML=sorted.map((p,i)=>`<div class="lb-row ${p.id===S.myId?'me':''}"><b style="width:28px">${i+1}</b><span class="avatar" style="background:${p.color||'#46178f'}">${escapeHtml((p.name||'?')[0])}</span><b style="flex:1">${escapeHtml(p.name)}</b><b>${p.score||0} 分</b></div>`).join('');
   document.getElementById('againBtn').style.display= S.role==='host' ? '' : 'none';
+  maybeSaveGameRecord(room);
   if(!S.confettiDone){ S.confettiDone=true; launchConfetti(); }
 }
 function launchConfetti(){
   const colors=['#e21b3c','#1368ce','#ffa602','#26890c','#7b2ff7'];
   for(let i=0;i<40;i++){ const d=document.createElement('div'); d.className='confetti'; d.style.left=Math.random()*100+'vw'; d.style.background=colors[i%colors.length]; d.style.animationDuration=(1.8+Math.random()*1.5)+'s'; d.style.animationDelay=(Math.random()*0.4)+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),4000); }
 }
+/* ---------- GOOGLE 登入（Firebase Auth） ---------- */
+let auth=null, currentUser=null;
+try{
+  if(fbReady && firebase.auth){
+    auth=firebase.auth();
+    auth.onAuthStateChanged(function(u){ currentUser=u; updateAuthUI(); });
+  }
+}catch(e){ auth=null; }
+function updateAuthUI(){
+  const loginBtn=document.getElementById('authLoginBtn');
+  const chip=document.getElementById('userChip');
+  if(!loginBtn||!chip) return;
+  if(currentUser){
+    loginBtn.style.display='none';
+    chip.style.display='flex';
+    const av=document.getElementById('userAvatar');
+    if(currentUser.photoURL){ av.src=currentUser.photoURL; av.style.display=''; } else av.style.display='none';
+    document.getElementById('userName').textContent=currentUser.displayName||currentUser.email||'已登入';
+  }else{
+    loginBtn.style.display='';
+    chip.style.display='none';
+  }
+  // 若正在看紀錄頁，登入狀態改變就重新整理內容
+  const rec=document.getElementById('view-records');
+  if(rec && rec.classList.contains('active')) renderRecords();
+}
+function signInGoogle(){
+  if(!auth){ toast('登入功能尚未載入，請重新整理頁面再試'); return; }
+  const provider=new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).then(function(){
+    toast('登入成功，歡迎回來！');
+  }).catch(function(err){
+    const code=(err&&err.code)||'';
+    if(code==='auth/operation-not-allowed'||code==='auth/configuration-not-found'||code==='auth/internal-error'){
+      // 多半是 Firebase Console 還沒啟用 Google 提供者：顯示操作指引，不要當成程式錯誤
+      document.getElementById('authHelp').style.display='flex';
+    }else if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){
+      toast('登入視窗被關閉，未完成登入');
+    }else if(code==='auth/popup-blocked'){
+      toast('彈出視窗被瀏覽器阻擋，請允許彈出視窗後再試一次');
+    }else if(code==='auth/unauthorized-domain'){
+      toast('這個網域尚未被授權登入，請在 Firebase Console → Authentication → Settings 加入此網域');
+    }else{
+      toast('登入失敗（'+(code||'未知錯誤')+'），請稍後再試');
+    }
+  });
+}
+function signOutGoogle(){
+  if(!auth) return;
+  auth.signOut().then(function(){ toast('已登出'); }).catch(function(){ toast('登出失敗，請稍後再試'); });
+}
+
+/* ---------- 我的紀錄（users/{uid}） ---------- */
+let recordsCache={quizzes:{},games:{}};
+function saveQuizRecord(){
+  if(!currentUser||!db) return;
+  db.ref('users/'+currentUser.uid+'/quizzes').push({
+    title:S.quiz.title,
+    questions:S.quiz.questions,
+    createdAt:firebase.database.ServerValue.TIMESTAMP
+  }).catch(function(){});
+}
+function maybeSaveGameRecord(room){
+  if(S.role!=='host'||!currentUser||!db||S.gameSaved) return;
+  S.gameSaved=true;
+  const players=sortedPlayers(room).map(p=>({name:p.name,score:p.score||0}));
+  db.ref('users/'+currentUser.uid+'/games').push({
+    pin:S.pin, title:room.quiz.title,
+    playedAt:firebase.database.ServerValue.TIMESTAMP,
+    players:players
+  }).catch(function(){ S.gameSaved=false; });
+}
+async function renderRecords(){
+  const need=document.getElementById('recordsNeedLogin');
+  const content=document.getElementById('recordsContent');
+  if(!need||!content) return;
+  if(!currentUser){ need.style.display='block'; content.style.display='none'; return; }
+  need.style.display='none'; content.style.display='block';
+  const qEl=document.getElementById('myQuizzes');
+  const gEl=document.getElementById('myGames');
+  qEl.innerHTML='<p style="color:var(--muted)">載入中…</p>';
+  gEl.innerHTML='<p style="color:var(--muted)">載入中…</p>';
+  try{
+    const snap=await db.ref('users/'+currentUser.uid).once('value');
+    const data=snap.val()||{};
+    recordsCache={quizzes:data.quizzes||{},games:data.games||{}};
+    const qKeys=Object.keys(recordsCache.quizzes).sort((a,b)=>((recordsCache.quizzes[b].createdAt||0)-(recordsCache.quizzes[a].createdAt||0)));
+    qEl.innerHTML=qKeys.length?qKeys.map(k=>{
+      const qz=recordsCache.quizzes[k];
+      const when=qz.createdAt?new Date(qz.createdAt).toLocaleString('zh-TW'):'';
+      return '<div class="lb-row"><div style="flex:1"><b>'+escapeHtml(qz.title||'未命名測驗')+'</b><div style="color:var(--muted);font-size:13px">'+((qz.questions||[]).length)+' 題'+(when?' • '+escapeHtml(when):'')+'</div></div><div class="rec-actions"><button class="btn btn-primary" onclick="useSavedQuiz(\''+k+'\',\'room\')">▶ 開房間</button><button class="btn btn-outline" onclick="useSavedQuiz(\''+k+'\',\'edit\')">編輯</button><button class="btn btn-outline" onclick="deleteSavedQuiz(\''+k+'\')">刪除</button></div></div>';
+    }).join(''):'<p style="color:var(--muted)">還沒有儲存的測驗。你登入後建立房間時，會自動存一份到這裡。</p>';
+    const gKeys=Object.keys(recordsCache.games).sort((a,b)=>((recordsCache.games[b].playedAt||0)-(recordsCache.games[a].playedAt||0)));
+    gEl.innerHTML=gKeys.length?gKeys.map(k=>{
+      const g=recordsCache.games[k];
+      const when=g.playedAt?new Date(g.playedAt).toLocaleString('zh-TW'):'';
+      const rows=(g.players||[]).map((p,i)=>'<div style="display:flex;justify-content:space-between;font-size:14px;padding:3px 0"><span>'+(i+1)+'. '+escapeHtml(p.name||'')+'</span><b>'+(p.score||0)+' 分</b></div>').join('');
+      return '<div class="lb-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+escapeHtml(g.title||'測驗')+'</b><span style="color:var(--muted);font-size:13px">PIN '+(escapeHtml(g.pin||''))+(when?' • '+escapeHtml(when):'')+'</span></div><div style="margin-top:8px">'+rows+'</div></div>';
+    }).join(''):'<p style="color:var(--muted)">還沒有歷史場次。你主持完一場遊戲後，排行榜會自動存到這裡。</p>';
+  }catch(e){
+    qEl.innerHTML='<p style="color:var(--muted)">讀取失敗，請檢查網路後重新整理。</p>';
+    gEl.innerHTML='';
+  }
+}
+function useSavedQuiz(key,mode){
+  const qz=recordsCache.quizzes[key];
+  if(!qz||!qz.questions){ toast('找不到這組測驗'); return; }
+  S.quiz=JSON.parse(JSON.stringify({title:qz.title||'我的測驗',questions:qz.questions}));
+  const t=document.getElementById('quizTitle'); if(t) t.value=S.quiz.title;
+  if(mode==='room'){ createRoom(); }
+  else{ renderEditor(); showView('create'); toast('已載入到編輯器：'+S.quiz.title); }
+}
+function deleteSavedQuiz(key){
+  if(!currentUser||!db) return;
+  db.ref('users/'+currentUser.uid+'/quizzes/'+key).remove().then(function(){
+    toast('已刪除這組測驗'); renderRecords();
+  }).catch(function(){ toast('刪除失敗，請稍後再試'); });
+}
+
 renderEditor();
 </script>
 </body>
