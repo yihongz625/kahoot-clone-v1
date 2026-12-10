@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>仿 Kahoot 網站 — QuizLive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --purple:#46178f; --purple-dark:#2d0a5e; --purple-light:#7b2ff7;
+  --red:#e21b3c; --blue:#1368ce; --yellow:#ffa602; --green:#26890c;
+  --bg:#f2f2f8; --surface:#ffffff; --surface2:#f7f5ff; --text:#1a1a2e; --muted:#6b6b7d; --border:#e6e2f0;
+  --radius:20px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12101e; --surface:#1e1b32; --surface2:#26223f; --text:#f2f0ff; --muted:#a9a3c2; --border:#332e52; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--text);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+
+/* HEADER */
+.topbar{position:sticky;top:0;z-index:50;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+.logo{font-family:Montserrat,sans-serif;font-weight:900;font-size:26px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
+.logo span{background:#fff;color:var(--purple);padding:2px 9px;border-radius:999px;font-size:12px;letter-spacing:.08em}
+.top-actions{display:flex;gap:8px}
+.top-actions button{border:2px solid rgba(255,255,255,.9);background:transparent;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800}
+.top-actions button.solid{background:#fff;color:var(--purple);border-color:#fff}
+
+/* HERO */
+.hero{background:var(--purple);color:#fff;position:relative;overflow:hidden;padding:28px 18px 34px}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero::before{width:420px;height:420px;right:-120px;top:-160px}
+.hero::after{width:300px;height:300px;left:-80px;bottom:-140px;background:#e21b3c;opacity:.25}
+.shapes{position:absolute;inset:0;pointer-events:none;opacity:.9}
+.shape{position:absolute;font-size:28px}
+.hero-inner{position:relative;max-width:1120px;margin:0 auto;display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center}
+.badge{display:inline-flex;background:#ffa602;color:#1a1000;font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px}
+.hero h1{font-family:Montserrat,"Noto Sans TC",sans-serif;font-size:clamp(38px,6vw,64px);line-height:.95;margin:14px 0 12px;font-weight:900}
+.hero h1 em{font-style:normal;color:#ffa602}
+.hero p{font-size:17px;line-height:1.6;opacity:.92;max-width:520px;margin:0}
+.hero-stats{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:10px 14px;border-radius:14px}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:12px;opacity:.85}
+
+/* JOIN CARD */
+.join-card{background:#fff;color:#111;border-radius:22px;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.3)}
+.join-card h3{margin:0 0 4px;font-size:20px}
+.join-card p{color:#666;font-size:14px;margin:0 0 14px;line-height:1.5}
+.pin-input{width:100%;text-align:center;font-size:28px;font-weight:900;letter-spacing:.35em;padding:12px;border:3px solid #e6e2f0;border-radius:14px;background:#f8f7ff}
+.name-input{width:100%;padding:12px 14px;border:2px solid #e6e2f0;border-radius:12px;margin-top:10px;font-size:16px}
+.btn{border:none;border-radius:14px;padding:13px 18px;font-weight:900;font-size:16px;transition:.15s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--purple);color:#fff;width:100%;margin-top:12px;box-shadow:0 4px 0 #2d0a5e}
+.btn-dark{background:#111;color:#fff}
+.btn-white{background:#fff;color:var(--purple)}
+.btn-red{background:var(--red);color:#fff}
+.btn-green{background:var(--green);color:#fff}
+.btn-outline{background:var(--surface);border:2px solid var(--border);color:var(--text)}
+.divider{display:flex;align-items:center;gap:10px;color:#999;font-size:12px;margin:16px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:#eee}
+.host-btn{width:100%;background:#111;color:#fff;display:flex;justify-content:space-between;align-items:center}
+
+/* LAYOUT */
+.wrap{max-width:1120px;margin:0 auto;padding:22px 18px 40px}
+.section-title{font-size:24px;font-weight:900;margin:26px 0 6px}
+.section-sub{color:var(--muted);line-height:1.6;margin:0 0 16px}
+.quiz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.quiz-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+.quiz-cover{height:120px;display:flex;align-items:flex-end;padding:14px;color:#fff;font-weight:900;font-size:20px;line-height:1.2}
+.qc1{background:linear-gradient(135deg,#46178f,#7b2ff7)} .qc2{background:linear-gradient(135deg,#e21b3c,#ff6b35)} .qc3{background:linear-gradient(135deg,#1368ce,#00c2a8)}
+.quiz-body{padding:14px}
+.quiz-body p{color:var(--muted);font-size:14px;line-height:1.6;margin:6px 0 12px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;background:var(--surface2);border:1px solid var(--border);padding:5px 9px;border-radius:999px}
+.quiz-body button{width:100%}
+
+.deploy{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.deploy-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px}
+.deploy-card h3{margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.step-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.step-list li{display:flex;gap:10px;line-height:1.5;font-size:14px}
+.step-num{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:var(--purple);color:#fff;display:grid;place-items:center;font-weight:900;font-size:13px;margin-top:1px}
+.arch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.arch-box{flex:1;min-width:140px;text-align:center;padding:14px;border-radius:16px;font-weight:800}
+.arch-arrow{font-size:22px;color:var(--muted)}
+
+/* VIEWS */
+.view{display:none}.view.active{display:block}
+.view-game-bg{background:var(--purple);min-height:100vh;color:#fff;margin:-0px}
+
+/* EDITOR */
+.editor-grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px}
+.panel h3{margin:0 0 12px}
+.field{margin-bottom:12px}.field label{font-size:13px;font-weight:800;display:block;margin-bottom:6px}
+.field input,.field select{width:100%;padding:11px 12px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text)}
+.q-editor{border:2px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px;background:var(--surface)}
+.q-editor-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.q-num{background:var(--purple);color:#fff;padding:4px 10px;border-radius:999px;font-weight:900;font-size:13px}
+.opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.opt{display:flex;gap:8px;align-items:center;padding:8px;border-radius:12px;color:#fff}
+.opt input{flex:1;border:none;background:rgba(255,255,255,.95);padding:10px;border-radius:8px;font-weight:600;color:#111;min-height:40px}
+.opt button{width:36px;height:36px;min-height:36px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-weight:900}
+.opt.correct button{background:#fff;color:#111}
+.opt-red{background:var(--red)} .opt-blue{background:var(--blue)} .opt-yellow{background:var(--yellow)} .opt-green{background:var(--green)}
+
+/* LOBBY */
+.lobby-hero{text-align:center;padding:28px 18px}
+.pin-big{font-family:Montserrat,sans-serif;font-size:clamp(52px,10vw,84px);font-weight:900;letter-spacing:.12em;line-height:1;background:#fff;color:var(--purple);display:inline-block;padding:14px 28px;border-radius:20px;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.players-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px auto;max-width:700px}
+.player-chip{background:#fff;color:#111;padding:10px 14px;border-radius:999px;font-weight:800;display:flex;gap:8px;align-items:center;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px}
+
+/* GAME */
+.game-top{max-width:900px;margin:0 auto;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.timer-wrap{position:relative;width:72px;height:72px}
+.timer-wrap svg{transform:rotate(-90deg)}
+.timer-num{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:22px}
+.question-box{max-width:900px;margin:6px auto 18px;background:#fff;color:#111;border-radius:20px;padding:26px 20px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.2);width:calc(100% - 32px)}
+.question-box h2{margin:0;font-size:clamp(22px,4vw,34px);line-height:1.3}
+.answers{max-width:900px;margin:0 auto;padding:0 16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer-btn{border:none;border-radius:16px;color:#fff;padding:18px 16px;text-align:left;font-size:18px;font-weight:800;display:flex;gap:12px;align-items:center;min-height:76px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.answer-btn:disabled{opacity:.85}
+.answer-btn.selected{outline:4px solid #fff;transform:scale(1.02)}
+.answer-btn.correct{outline:5px solid #fff;box-shadow:0 0 0 6px #26890c}
+.answer-btn.wrong{opacity:.45}
+.shape-icon{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;font-size:20px}
+.host-bar{max-width:900px;margin:0 auto;padding:0 16px 28px;display:flex;gap:10px;flex-wrap:wrap}
+.host-bar button{flex:1}
+.answered-bar{max-width:900px;margin:0 auto;padding:0 16px 12px;display:flex;justify-content:space-between;font-weight:700;opacity:.95}
+
+/* LEADERBOARD */
+.lb{max-width:720px;margin:0 auto;display:grid;gap:10px}
+.lb-row{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.lb-row.me{border-color:var(--purple);background:var(--surface2);box-shadow:0 0 0 2px var(--purple) inset}
+.lb-bar{height:8px;background:var(--purple);border-radius:999px;margin-top:6px;transition:width .8s ease}
+.podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;align-items:end;max-width:640px;margin:24px auto;text-align:center}
+.podium-col{background:var(--surface);border:1px solid var(--border);border-radius:18px 18px 0 0;padding:18px 10px}
+.podium-col.first{background:#fff7d6;border-color:#ffa602}
+.confetti{position:fixed;pointer-events:none;width:10px;height:14px;top:-20px;z-index:99;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;z-index:100;display:none}
+@media(max-width:820px){
+  .hero-inner,.editor-grid,.deploy{grid-template-columns:1fr}
+  .quiz-grid{grid-template-columns:1fr}
+  .answers{grid-template-columns:1fr 1fr}
+  .opt-grid{grid-template-columns:1fr}
+  .topbar{padding:10px 12px}.logo{font-size:22px}
+}
+@media(max-width:600px){.logo span{display:none}.top-actions button{padding:7px 12px;font-size:14px;white-space:nowrap}.logo{font-size:21px}}
+@media(max-width:480px){.answers{grid-template-columns:1fr}.answer-btn{min-height:64px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">QuizLive! <span>仿 Kahoot DEMO</span></div>
+  <div class="top-actions">
+    <button onclick="showView('home')">首頁</button>
+    <button class="solid" onclick="showView('create')">＋ 建立測驗</button>
+  </div>
+</header>
+
+<!-- HOME -->
+<section id="view-home" class="view active">
+  <div class="hero">
+    <div class="shapes"><span class="shape" style="left:6%;top:18%">▲</span><span class="shape" style="right:12%;top:22%;color:#ffa602">●</span><span class="shape" style="left:42%;bottom:12%;color:#7dd3fc">◆</span><span class="shape" style="right:38%;top:10%;color:#fda4af">■</span></div>
+    <div class="hero-inner">
+      <div>
+        <span class="badge">✦ 免費架站方案 • GitHub Pages + Firebase</span>
+        <h1>讓全班一起<br><em>搶答、歡笑</em><br>學得更快</h1>
+        <p>這是可直接玩的 Kahoot 風格原型：主持人出題、產生 PIN、玩家即時加入、倒數搶答、越快越高分。接上 Firebase 後，就能跨裝置即時同步。</p>
+        <div class="hero-stats">
+          <div class="stat"><b>6 位 PIN</b><span>免註冊加入</span></div>
+          <div class="stat"><b>1000 分</b><span>速度計分</span></div>
+          <div class="stat"><b>免費額度</b><span>Spark 100 連線</span></div>
+        </div>
+      </div>
+      <div class="join-card">
+        <h3>🎮 輸入 PIN 加入遊戲</h3>
+        <p>試玩 PIN 可輸入任意 6 位數，或點下方用示範房間 <b>888888</b> 立刻體驗。</p>
+        <input id="joinPin" class="pin-input" maxlength="6" inputmode="numeric" placeholder="888888" value="888888">
+        <input id="joinName" class="name-input" placeholder="你的暱稱，例如：小明" value="小明">
+        <button class="btn btn-primary" onclick="joinAsPlayer()">加入遊戲 →</button>
+        <div class="divider">或</div>
+        <button class="btn host-btn" onclick="showView('create')"><span>👑 我是主持人 — 建立新測驗</span><span>→</span></button>
+        <p style="text-align:center;margin-top:12px;font-size:13px">免登入 • 手機、平板、電腦都能玩</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <h2 class="section-title">熱門範例測驗 — 點了就能玩</h2>
+    <p class="section-sub">內建 3 組題庫讓你馬上測試完整流程：大廳、搶答、排行榜、頒獎台。也可以在建立頁面改成你自己的題目。</p>
+    <div class="quiz-grid">
+      <article class="quiz-card"><div class="quiz-cover qc1">一般常識<br>大挑戰</div><div class="quiz-body"><div class="meta"><span class="pill">5 題</span><span class="pill">每題 20 秒</span><span class="pill">適合暖身</span></div><p>台灣、科學、生活常識混合題，適合課堂開場或團康暖身。</p><button class="btn btn-primary" style="margin:0" onclick="loadPresetAndLobby('general')">▶ 用這組開房間</button></div></article>
+      <article class="quiz-card"><div class="quiz-cover qc2">台灣地理<br>知多少？</div><div class="quiz-body"><div class="meta"><span class="pill">5 題</span><span class="pill">每題 20 秒</span><span class="pill">在地題庫</span></div><p>縣市、山脈、離島與地標，看看誰最認識台灣。</p><button class="btn btn-primary" style="margin:0;background:var(--red);box-shadow:0 4px 0 #7a0e22" onclick="loadPresetAndLobby('taiwan')">▶ 用這組開房間</button></div></article>
+      <article class="quiz-card"><div class="quiz-cover qc3">科學小博士</div><div class="quiz-body"><div class="meta"><span class="pill">5 題</span><span class="pill">每題 15 秒</span><span class="pill">國小–國中</span></div><p>水、光、地球與人體的有趣科學題，節奏更快、更刺激。</p><button class="btn btn-primary" style="margin:0;background:var(--blue);box-shadow:0 4px 0 #0a3f7a" onclick="loadPresetAndLobby('science')">▶ 用這組開房間</button></div></article>
+    </div>
+
+    <h2 class="section-title">正式上線怎麼做？GitHub + Firebase 免費架構</h2>
+    <p class="section-sub">這個 Demo 先把玩法做完整，正式版只要把目前的本機狀態換成 Firebase Realtime Database 監聽，所有人的畫面就會跨裝置同步。</p>
+    <div class="deploy">
+      <div class="deploy-card">
+        <h3>🐙 GitHub Pages — 放網站</h3>
+        <p style="color:var(--muted);line-height:1.6;margin:0">靜態 hosting 免費、自動 HTTPS，push 就部署。</p>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><span>把這個 <b>index.html</b> 放進 GitHub repo，開啟 Settings → Pages → Deploy from branch</span></li>
+          <li><span class="step-num">2</span><span>網址會是 <b>yourname.github.io/quizlive</b>，分享給學生即可</span></li>
+          <li><span class="step-num">3</span><span>之後改題目或樣式，git push 就自動更新</span></li>
+        </ul>
+      </div>
+      <div class="deploy-card">
+        <h3>🔥 Firebase — 即時伺服器</h3>
+        <p style="color:var(--muted);line-height:1.6;margin:0">不用自己架後端，Spark 免費方案就夠一班使用。</p>
+        <ul class="step-list">
+          <li><span class="step-num">1</span><span>建立 Firebase 專案 → Realtime Database → 開始使用</span></li>
+          <li><span class="step-num">2</span><span>資料結構：<b>rooms/{PIN}/players</b>、<b>rooms/{PIN}/state</b>、<b>answers</b></span></li>
+          <li><span class="step-num">3</span><span>主持人寫入題目狀態，玩家用 <b>onValue()</b> 監聽，答案即時回傳計分</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="arch">
+      <div class="arch-box" style="background:#e0e7ff">📱 玩家手機<br><small>輸入 PIN + 暱稱</small></div><div class="arch-arrow">→</div>
+      <div class="arch-box" style="background:#fef3c7">🔥 Firebase<br><small>Realtime Database 同步</small></div><div class="arch-arrow">→</div>
+      <div class="arch-box" style="background:#dcfce7">🖥️ 主持人畫面<br><small>GitHub Pages 靜態網站</small></div>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:18px">你剛授權的 GitHub / Firebase，下一步就能把這個 Demo 的 firebaseConfig 換成你的專案，正式跨裝置連線。</p>
+  </div>
+</section>
+
+<!-- CREATE -->
+<section id="view-create" class="view">
+  <div class="wrap">
+    <button class="btn btn-outline" onclick="showView('home')">← 回首頁</button>
+    <h2 class="section-title" style="font-size:32px">建立你的測驗</h2>
+    <p class="section-sub">先選範例題庫快速開始，或自己出題。每題 4 個選項，點圈圈選正確答案。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn btn-outline" onclick="loadPreset('general')">📚 一般常識</button>
+      <button class="btn btn-outline" onclick="loadPreset('taiwan')">🗺️ 台灣地理</button>
+      <button class="btn btn-outline" onclick="loadPreset('science')">🔬 科學小博士</button>
+    </div>
+    <div class="editor-grid">
+      <aside class="panel">
+        <h3>測驗設定</h3>
+        <div class="field"><label>測驗標題</label><input id="quizTitle" value="一般常識大挑戰"></div>
+        <div class="field"><label>主持人暱稱</label><input id="hostName" value="老師"></div>
+        <div class="field"><label>玩法說明</label><input value="答對越快，分數越高！連續答對有連擊加分。"></div>
+        <button class="btn btn-primary" onclick="goToLobbyFromEditor()">🎉 完成 — 產生 PIN 並前往大廳</button>
+        <button class="btn btn-outline" style="width:100%;margin-top:10px" onclick="addQuestion()">＋ 新增一題</button>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6">小提示：正式版會把這些題目存到 Firebase 的 <b>quizzes/</b> 底下，主持人下次可直接載入。</p>
+      </aside>
+      <div id="questionsEditor"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<section id="view-lobby" class="view" style="background:var(--purple);min-height:100vh;color:#fff">
+  <div class="lobby-hero">
+    <p style="font-weight:800;letter-spacing:.1em;opacity:.9">加入遊戲 • 在手機輸入 PIN</p>
+    <div class="pin-big" id="lobbyPin">888888</div>
+    <p style="margin-top:14px;opacity:.9">前往 <b>quizlive.app</b> 輸入 PIN，或用下方按鈕加入示範玩家一起玩</p>
+    <h2 id="lobbyTitle" style="margin:10px 0 4px;font-size:28px">一般常識大挑戰</h2>
+    <p id="lobbyStatus" style="opacity:.9">等待玩家加入… <span id="playerCount">0</span> 人在房間裡</p>
+    <div class="players-grid" id="playersGrid"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:700px;margin:0 auto;padding:0 16px 30px">
+      <button class="btn btn-white" onclick="addBots(3)">🤖 加入 3 位示範玩家</button>
+      <button class="btn" style="background:#ffa602;color:#111" onclick="addSelfToLobby()">🙋 我也要作答</button>
+      <button class="btn btn-red" id="startBtn" onclick="startGame()">▶ 開始遊戲</button>
+    </div>
+    <p id="playerWait" style="display:none;background:rgba(255,255,255,.15);max-width:520px;margin:0 auto;padding:12px;border-radius:12px">你是玩家身分：等主持人開始後就會自動進入題目。Demo 中可直接點「開始遊戲」模擬主持人。</p>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="view-game" class="view view-game-bg">
+  <div class="game-top">
+    <div><div style="font-size:13px;opacity:.85" id="qProgress">第 1 / 5 題</div><div style="font-weight:900" id="gameQuizTitle">測驗</div></div>
+    <div class="timer-wrap"><svg width="72" height="72"><circle cx="36" cy="36" r="30" stroke="rgba(255,255,255,.25)" stroke-width="7" fill="none"/><circle id="timerCircle" cx="36" cy="36" r="30" stroke="#ffa602" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="188" stroke-dashoffset="0"/></svg><div class="timer-num" id="timerNum">20</div></div>
+    <div style="text-align:right"><div style="font-size:13px;opacity:.85">我的分數</div><div style="font-weight:900;font-size:20px" id="myScore">0</div></div>
+  </div>
+  <div class="question-box"><h2 id="questionText">題目載入中…</h2></div>
+  <div class="answered-bar"><span id="answeredText">0 / 0 已作答</span><span id="feedbackText">點一個答案搶答！</span></div>
+  <div class="answers" id="answersGrid"></div>
+  <div class="host-bar">
+    <button class="btn btn-white" onclick="revealAnswer()">✓ 公布答案</button>
+    <button class="btn" style="background:#111;color:#fff" onclick="showLeaderboard()">🏆 看排行榜 →</button>
+  </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="view-leaderboard" class="view">
+  <div class="wrap" style="max-width:760px">
+    <div style="text-align:center;padding:10px 0 18px"><div style="font-size:40px">🏆</div><h2 style="margin:6px 0" id="lbTitle">排行榜</h2><p style="color:var(--muted)" id="lbSub">答對越快分數越高，連對還有連擊！</p></div>
+    <div id="revealInfo" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:14px;line-height:1.6"></div>
+    <div class="lb" id="lbList"></div>
+    <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" style="margin-top:18px">下一題 →</button>
+  </div>
+</section>
+
+<!-- PODIUM -->
+<section id="view-podium" class="view">
+  <div class="wrap" style="text-align:center;max-width:760px">
+    <div style="font-size:52px">🎉</div><h2 style="font-size:34px;margin:8px 0">遊戲結束！</h2><p style="color:var(--muted)">恭喜得獎者，也謝謝每一位玩家的參與</p>
+    <div class="podium" id="podium"></div>
+    <div class="lb" id="finalList" style="text-align:left"></div>
+    <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn btn-primary" style="flex:1;margin:0" onclick="restartSameQuiz()">↻ 再玩一次</button><button class="btn btn-outline" style="flex:1" onclick="showView('home')">回首頁</button><button class="btn btn-dark" style="flex:1" onclick="showView('create')">建立新測驗</button></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PRESETS={
+  general:{title:"一般常識大挑戰",questions:[
+    {q:"台灣最高的山是哪一座？",options:["阿里山","玉山","雪山","陽明山"],correct:1,time:20},
+    {q:"水的化學式是什麼？",options:["CO₂","O₂","H₂O","NaCl"],correct:2,time:20},
+    {q:"一年有幾個月有 31 天？",options:["5 個月","6 個月","7 個月","8 個月"],correct:2,time:20},
+    {q:"彩虹通常有幾種顏色？",options:["5 種","6 種","7 種","8 種"],correct:2,time:15},
+    {q:"台北 101 曾經是世界第幾高樓？",options:["第一高","第二高","第五高","從未入榜"],correct:0,time:20},
+  ]},
+  taiwan:{title:"台灣地理知多少？",questions:[
+    {q:"台灣最長的河流是？",options:["淡水河","濁水溪","高屏溪","大甲溪"],correct:1,time:20},
+    {q:"下列哪個是台灣的離島？",options:["龜山島","釣魚台","綠島","以上皆是"],correct:2,time:20},
+    {q:"日月潭位在哪個縣市？",options:["嘉義縣","南投縣","台中市","苗栗縣"],correct:1,time:15},
+    {q:"台灣最南端的縣市是？",options:["台東縣","屏東縣","高雄市","澎湖縣"],correct:1,time:20},
+    {q:"太魯閣國家公園以什麼地形聞名？",options:["沙丘","峽谷","火山","冰河"],correct:1,time:20},
+  ]},
+  science:{title:"科學小博士",questions:[
+    {q:"地球繞太陽一圈大約需要多久？",options:["30 天","365 天","12 小時","7 天"],correct:1,time:15},
+    {q:"光的速度大約是每秒多少公里？",options:["300 公里","3,000 公里","30,000 公里","300,000 公里"],correct:3,time:15},
+    {q:"人體最大的器官是？",options:["心臟","肝臟","皮膚","肺"],correct:2,time:15},
+    {q:"冰融化成水是什麼變化？",options:["化學變化","物理變化","核反應","氧化"],correct:1,time:15},
+    {q:"月亮的光來自哪裡？",options:["自己發光","反射太陽光","地球發光","星星"],correct:1,time:15},
+  ]}
+};
+const COLORS=["#e21b3c","#1368ce","#ffa602","#26890c","#7b2ff7","#ec4899","#0ea5e9","#f97316"];
+const SHAPES=["▲","◆","●","■"];
+const ANS_CLASSES=["opt-red","opt-blue","opt-yellow","opt-green"];
+const BOT_NAMES=["阿哲","小美","大熊","琪琪","阿翰","小安","樂樂","子晴","浩浩","婷婷","小宇","安安"];
+let state={quiz:JSON.parse(JSON.stringify(PRESETS.general)),pin:"888888",players:[],current:0,answers:{},timer:null,timeLeft:20,totalTime:20,myId:null,role:"host",revealed:false,botTimers:[]};
+
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='create') renderEditor();
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+function loadPreset(key){state.quiz=JSON.parse(JSON.stringify(PRESETS[key]));document.getElementById('quizTitle').value=state.quiz.title;renderEditor();toast('已載入：'+state.quiz.title)}
+function loadPresetAndLobby(key){loadPreset(key);goToLobby()}
+function renderEditor(){
+  const wrap=document.getElementById('questionsEditor'); if(!wrap) return;
+  wrap.innerHTML=state.quiz.questions.map((qq,i)=>`
+    <div class="q-editor">
+      <div class="q-editor-head"><span class="q-num">第 ${i+1} 題</span><span style="display:flex;gap:6px"><select onchange="updateQ(${i},'time',this.value)" style="padding:6px;border-radius:8px;border:1px solid var(--border)"><option ${qq.time==10?'selected':''} value="10">10 秒</option><option ${qq.time==15?'selected':''} value="15">15 秒</option><option ${qq.time==20?'selected':''} value="20">20 秒</option><option ${qq.time==30?'selected':''} value="30">30 秒</option></select><button class="btn btn-outline" style="min-height:36px;padding:6px 10px" onclick="removeQ(${i})">刪除</button></span></div>
+      <input value="${escapeHtml(qq.q)}" oninput="updateQ(${i},'q',this.value)" placeholder="輸入題目…" style="width:100%;padding:12px;border:2px solid var(--border);border-radius:12px;font-weight:700;font-size:16px">
+      <div class="opt-grid">${qq.options.map((op,j)=>`<div class="opt ${ANS_CLASSES[j]} ${qq.correct===j?'correct':''}"><span style="font-size:18px">${SHAPES[j]}</span><input value="${escapeHtml(op)}" oninput="updateOpt(${i},${j},this.value)"><button onclick="setCorrect(${i},${j})" title="設為正確答案">${qq.correct===j?'✓':'○'}</button></div>`).join('')}</div>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0 0">點右邊圈圈把該選項設為正確答案</p>
+    </div>`).join('');
+}
+function escapeHtml(s){return s.replace(/"/g,'&quot;')}
+function updateQ(i,k,v){ if(k==='time') state.quiz.questions[i].time=parseInt(v); else state.quiz.questions[i].q=v; }
+function updateOpt(i,j,v){state.quiz.questions[i].options[j]=v}
+function setCorrect(i,j){state.quiz.questions[i].correct=j;renderEditor()}
+function removeQ(i){ if(state.quiz.questions.length<=1){toast('至少要留 1 題');return} state.quiz.questions.splice(i,1);renderEditor()}
+function addQuestion(){state.quiz.questions.push({q:"新題目：請輸入問題？",options:["選項 A","選項 B","選項 C","選項 D"],correct:0,time:20});renderEditor();toast('已新增一題')}
+function syncTitle(){ const t=document.getElementById('quizTitle'); if(t) state.quiz.title=t.value||state.quiz.title; }
+
+function goToLobbyFromEditor(){syncTitle();goToLobby()}
+function goToLobby(){
+  syncTitle();
+  state.pin = String(Math.floor(100000+Math.random()*900000));
+  if(state.players.length===0){
+    // host as player
+    const hostName=(document.getElementById('hostName')?.value||'老師').trim();
+    const me={id:'me',name:hostName||'你',score:0,streak:0,isBot:false,color:COLORS[0]};
+    state.players=[me]; state.myId='me'; state.role='host';
+    addBots(2,true);
+  }
+  document.getElementById('lobbyPin').textContent=state.pin;
+  document.getElementById('lobbyTitle').textContent=state.quiz.title;
+  document.getElementById('playerWait').style.display = state.role==='player' ? 'block':'none';
+  renderPlayers(); showView('lobby');
+}
+function renderPlayers(){
+  document.getElementById('playerCount').textContent=state.players.length;
+  document.getElementById('playersGrid').innerHTML=state.players.map(p=>`<div class="player-chip"><span class="avatar" style="background:${p.color}">${p.name[0]}</span>${p.name}${p.id===state.myId?' (你)':''}${p.isBot?' <small style="color:#888">示範</small>':''}</div>`).join('') || '<p style="opacity:.8">還沒有玩家，點下方加入示範玩家吧！</p>';
+  const sb=document.getElementById('startBtn'); if(sb) sb.textContent=`▶ 開始遊戲 (${state.quiz.questions.length} 題)`;
+}
+function addBots(n,silent){
+  const used=new Set(state.players.map(p=>p.name));
+  for(let k=0;k<n;k++){
+    const name=BOT_NAMES.filter(x=>!used.has(x))[0]||('玩家'+(state.players.length+1));
+    used.add(name);
+    state.players.push({id:'bot'+Date.now()+k,name,score:0,streak:0,isBot:true,color:COLORS[state.players.length%COLORS.length]});
+  }
+  renderPlayers(); if(!silent) toast('示範玩家加入了！');
+}
+function addSelfToLobby(){
+  if(state.players.find(p=>p.id==='me')){toast('你已經在房間裡了');return}
+  state.players.push({id:'me',name:'你',score:0,streak:0,isBot:false,color:COLORS[state.players.length%COLORS.length]}); state.myId='me'; renderPlayers();
+}
+function joinAsPlayer(){
+  const pin=document.getElementById('joinPin').value.trim();
+  const name=document.getElementById('joinName').value.trim()||'小明';
+  if(pin.length!==6){toast('請輸入 6 位數 PIN');return}
+  state.pin=pin; state.role='player';
+  state.players=[{id:'me',name,score:0,streak:0,isBot:false,color:COLORS[0]}]; state.myId='me';
+  addBots(4,true);
+  document.getElementById('lobbyPin').textContent=pin;
+  document.getElementById('lobbyTitle').textContent=state.quiz.title;
+  document.getElementById('playerWait').style.display='block';
+  renderPlayers(); showView('lobby'); toast(`歡迎 ${name}！已加入房間 ${pin}`);
+}
+
+/* GAME */
+function startGame(){
+  if(state.players.length===0){toast('先加入至少一位玩家');return}
+  state.current=0; state.players.forEach(p=>{p.score=0;p.streak=0});
+  showQuestion();
+}
+function showQuestion(){
+  state.revealed=false; state.answers={};
+  const q=state.quiz.questions[state.current];
+  state.totalTime=q.time; state.timeLeft=q.time;
+  document.getElementById('qProgress').textContent=`第 ${state.current+1} / ${state.quiz.questions.length} 題`;
+  document.getElementById('gameQuizTitle').textContent=state.quiz.title;
+  document.getElementById('questionText').textContent=q.q;
+  document.getElementById('myScore').textContent=(state.players.find(p=>p.id===state.myId)?.score||0);
+  document.getElementById('feedbackText').textContent='點一個答案搶答！越快越高分';
+  const grid=document.getElementById('answersGrid');
+  grid.innerHTML=q.options.map((op,i)=>`<button class="answer-btn" style="background:${['#e21b3c','#1368ce','#ffa602','#26890c'][i]}" onclick="submitAnswer(${i})" id="ans-${i}"><span class="shape-icon">${SHAPES[i]}</span><span>${op}</span><span style="margin-left:auto;font-size:13px;opacity:.9" id="count-${i}"></span></button>`).join('');
+  updateAnswered();
+  showView('game');
+  // timer
+  clearInterval(state.timer);
+  const circle=document.getElementById('timerCircle');
+  state.timer=setInterval(()=>{
+    state.timeLeft-=0.1;
+    if(state.timeLeft<=0){state.timeLeft=0;clearInterval(state.timer);revealAnswer();return}
+    document.getElementById('timerNum').textContent=Math.ceil(state.timeLeft);
+    circle.style.strokeDashoffset=188*(1-state.timeLeft/state.totalTime);
+  },100);
+  document.getElementById('timerNum').textContent=q.time; circle.style.strokeDashoffset=0;
+  // bots
+  state.botTimers.forEach(clearTimeout); state.botTimers=[];
+  state.players.filter(p=>p.isBot).forEach(p=>{
+    const delay=1200+Math.random()*Math.max(2000,(q.time*1000-3000));
+    const t=setTimeout(()=>{ if(state.revealed) return; const correctChance=0.68; const choice=(Math.random()<correctChance)? q.correct : Math.floor(Math.random()*4); registerAnswer(p,choice); },delay);
+    state.botTimers.push(t);
+  });
+}
+function updateAnswered(){
+  const total=state.players.length; const done=Object.keys(state.answers).length;
+  document.getElementById('answeredText').textContent=`${done} / ${total} 已作答`;
+  if(done>=total && total>0 && !state.revealed){ clearInterval(state.timer); setTimeout(revealAnswer,600); }
+}
+function registerAnswer(player,choice){
+  if(state.answers[player.id]) return;
+  const q=state.quiz.questions[state.current];
+  const isCorrect=choice===q.correct;
+  let pts=0;
+  if(isCorrect){ pts=Math.round(500+500*(state.timeLeft/state.totalTime)); player.streak++; if(player.streak>=2) pts+= (player.streak-1)*50; } else player.streak=0;
+  state.answers[player.id]={choice,pts,isCorrect,timeLeft:state.timeLeft};
+  player.score+=pts;
+  updateAnswered(); updateCounts();
+}
+function updateCounts(){
+  const q=state.quiz.questions[state.current];
+  for(let i=0;i<4;i++){ const c=Object.values(state.answers).filter(a=>a.choice===i).length; const el=document.getElementById('count-'+i); if(el) el.textContent=c? c+' 人':''; }
+}
+function submitAnswer(choice){
+  const me=state.players.find(p=>p.id===state.myId);
+  if(!me){toast('你不在玩家名單中，已自動加入'); addSelfToLobby(); return submitAnswer(choice)}
+  if(state.answers[me.id]) return;
+  document.querySelectorAll('.answer-btn').forEach((b,i)=>{ b.classList.toggle('selected',i===choice); b.disabled=true; });
+  registerAnswer(me,choice);
+  const rec=state.answers[me.id];
+  document.getElementById('feedbackText').textContent= rec.isCorrect? `已鎖定！等待公布…` : `已鎖定答案，等待公布…`;
+  document.getElementById('myScore').textContent=me.score;
+}
+function revealAnswer(){
+  if(state.revealed) return; state.revealed=true; clearInterval(state.timer); state.botTimers.forEach(clearTimeout);
+  const q=state.quiz.questions[state.current];
+  document.querySelectorAll('.answer-btn').forEach((b,i)=>{ b.disabled=true; if(i===q.correct) b.classList.add('correct'); else b.classList.add('wrong'); });
+  updateCounts();
+  const meRec=state.answers[state.myId];
+  const me=state.players.find(p=>p.id===state.myId);
+  if(me) document.getElementById('myScore').textContent=me.score;
+  document.getElementById('feedbackText').textContent= meRec ? (meRec.isCorrect? `🎉 答對了！+${meRec.pts} 分` : `😅 答錯了，正確答案已標示`) : '時間到！正確答案已標示';
+  setTimeout(showLeaderboard,1400);
+}
+function showLeaderboard(){
+  clearInterval(state.timer);
+  const q=state.quiz.questions[state.current];
+  const sorted=[...state.players].sort((a,b)=>b.score-a.score);
+  const max=Math.max(1,...sorted.map(p=>p.score));
+  const dist=[0,1,2,3].map(i=>Object.values(state.answers).filter(a=>a.choice===i).length);
+  document.getElementById('revealInfo').innerHTML=`<b>正確答案：${SHAPES[q.correct]} ${q.options[q.correct]}</b><br><span style="color:var(--muted);font-size:14px">作答分布 — ▲ ${dist[0]} 人 • ◆ ${dist[1]} 人 • ● ${dist[2]} 人 • ■ ${dist[3]} 人</span>`;
+  document.getElementById('lbTitle').textContent= state.current===state.quiz.questions.length-1 ? '最終排行榜' : '目前排行榜';
+  document.getElementById('lbList').innerHTML=sorted.map((p,i)=>`<div class="lb-row ${p.id===state.myId?'me':''}"><b style="width:28px">${i+1}</b><span class="avatar" style="background:${p.color}">${p.name[0]}</span><div style="flex:1"><div style="display:flex;justify-content:space-between"><b>${p.name}${p.id===state.myId?' (你)':''} ${p.streak>=2?'🔥x'+p.streak:''}</b><b>${p.score} 分</b></div><div class="lb-bar" style="width:${p.score/max*100}%"></div></div></div>`).join('');
+  document.getElementById('nextBtn').textContent= state.current===state.quiz.questions.length-1 ? '🏆 看頒獎台 →' : '下一題 →';
+  showView('leaderboard');
+}
+function nextQuestion(){
+  if(state.current>=state.quiz.questions.length-1){ showPodium(); return}
+  state.current++; showQuestion();
+}
+function showPodium(){
+  const sorted=[...state.players].sort((a,b)=>b.score-a.score);
+  const top=[sorted[1],sorted[0],sorted[2]].filter(Boolean);
+  const heights=[110,150,90]; const medals=['🥈','🥇','🥉']; const labels=['第 2 名','第 1 名','第 3 名'];
+  document.getElementById('podium').innerHTML=top.map((p,i)=>`<div class="podium-col ${i===1?'first':''}" style="min-height:${heights[i]}px"><div style="font-size:28px">${medals[i]}</div><div class="avatar" style="background:${p.color};margin:8px auto;width:44px;height:44px;font-size:20px">${p.name[0]}</div><b>${p.name}</b><div style="color:var(--muted);font-size:13px">${labels[i]} • ${p.score} 分</div></div>`).join('');
+  document.getElementById('finalList').innerHTML=sorted.map((p,i)=>`<div class="lb-row ${p.id===state.myId?'me':''}"><b style="width:28px">${i+1}</b><span class="avatar" style="background:${p.color}">${p.name[0]}</span><b style="flex:1">${p.name}</b><b>${p.score} 分</b></div>`).join('');
+  showView('podium'); launchConfetti();
+}
+function restartSameQuiz(){ state.current=0; state.players.forEach(p=>{p.score=0;p.streak=0}); showQuestion(); }
+function launchConfetti(){
+  const colors=['#e21b3c','#1368ce','#ffa602','#26890c','#7b2ff7'];
+  for(let i=0;i<40;i++){ const d=document.createElement('div'); d.className='confetti'; d.style.left=Math.random()*100+'vw'; d.style.background=colors[i%colors.length]; d.style.animationDuration=(1.8+Math.random()*1.5)+'s'; d.style.animationDelay=(Math.random()*0.4)+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),4000); }
+}
+renderEditor();
+</script>
+</body>
+</html>
