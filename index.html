@@ -621,7 +621,7 @@ function importQuizPaste(){
 }
 
 /* ---------- 分享連結（題庫編碼進網址） ---------- */
-const SHARE_BASE='https://yihongz625.github.io/kahoot-clone-v1/';
+const SHARE_BASE='https://quizlive-tw.pages.dev/';
 function encodeQuizLink(quiz){
   const payload={title:quiz.title||'測驗',teamMode:!!quiz.teamMode,questions:(quiz.questions||[]).map(q=>({q:q.q,options:q.options,correct:q.correct,time:q.time,image:q.image||''}))};
   const b=btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');

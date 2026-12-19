@@ -1,6 +1,6 @@
 # QuizLive! — 仿 Kahoot 即時問答網站
 
-免費架構：GitHub Pages（靜態網站）+ Firebase Realtime Database（即時同步）。
+免費架構：Cloudflare Pages（靜態網站）+ Firebase Realtime Database（即時同步）。
 
 ## 玩法
 
@@ -13,13 +13,13 @@
 
 ## 網站
 
-已開啟 GitHub Pages：https://yihongz625.github.io/kahoot-clone-v1/
+正式網站：https://quizlive-tw.pages.dev/
 
 ## Firebase
 
-已接上 Firebase 專案 `kahoot-clone-v1`，Realtime Database 位置 asia-southeast1，測試模式。
+已接上 Firebase 專案 `kahoot-clone-v1`，Realtime Database 位置 asia-southeast1，已套用限制規則（房間 24 小時內免登入加入、個人資料僅本人可讀寫）。
 資料結構：`rooms/{PIN}/quiz`、`rooms/{PIN}/status`、`rooms/{PIN}/players`、`rooms/{PIN}/answers`。
 
 ## 檔案
 
-- `index.html`：整個網站，單一檔案，可直接在 GitHub Pages 上跑。
+- `index.html`：整個網站，單一檔案，部署在 Cloudflare Pages。
